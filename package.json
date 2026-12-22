@@ -8,10 +8,10 @@
     "node": ">=22.0.0"
   },
   "scripts": {
-    "start": "node src/server/index.js",
-    "test": "node --test tests/unit/*.test.js tests/e2e/*.test.js",
+    "start": "node src/v2/server.js",
+    "test": "node --test tests/unit/*.test.js tests/e2e/*.test.js tests/v2/*.test.js",
     "test:unit": "node --test tests/unit/*.test.js",
-    "test:e2e": "node --test tests/e2e/*.test.js",
+    "test:e2e": "node --test tests/e2e/*.test.js tests/v2/*.test.js",
     "verify-docs": "node docs/tools/verify-docs.mjs"
   }
 }

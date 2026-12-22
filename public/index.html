@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ProfPulse — Profile Intelligence &amp; Engagement Analytics</title>
+  <title>ProfPulse — Creator Analytics &amp; Valuation Tool</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -14,10 +14,11 @@
       <div class="brand-mark">
         <span class="brand-dot" aria-hidden="true"></span>
         <h1>ProfPulse</h1>
+        <span class="version-pill">v2.0</span>
       </div>
-      <p class="subtitle">Analitik profil &amp; engagement dengan provenance jelas — tanpa metrik rekayasa.</p>
+      <p class="subtitle">Creator Analytics &amp; Valuation Tool — masukkan <code>@username</code>, tekan Enter, dapatkan engagement, quality score, valuasi endorsement, dan grafik lengkap.</p>
 
-      <div class="tabs" role="tablist" aria-label="Pilih masuk atau daftar">
+      <div class="tabs" role="tablist">
         <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-auth-tab="login">Masuk</button>
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-auth-tab="register">Daftar</button>
       </div>
@@ -25,33 +26,33 @@
       <form id="login-form" class="form-stack">
         <label>
           <span>Email</span>
-          <input type="email" name="email" required autocomplete="email" placeholder="nama@organisasi.id" />
+          <input type="email" name="email" required autocomplete="email" value="admin@profpulse.local" />
         </label>
         <label>
           <span>Password</span>
-          <input type="password" name="password" required autocomplete="current-password" minlength="8" />
+          <input type="password" name="password" required autocomplete="current-password" minlength="8" value="admin12345" />
         </label>
-        <button type="submit" class="btn btn-primary">Masuk</button>
+        <button type="submit" class="btn btn-primary">Masuk ke Dashboard</button>
       </form>
 
       <form id="register-form" class="form-stack hidden">
         <label>
-          <span>Nama Tampilan</span>
-          <input type="text" name="display_name" required placeholder="Nama Anda" />
+          <span>Nama</span>
+          <input type="text" name="name" required placeholder="Nama Anda" />
         </label>
         <label>
           <span>Email</span>
-          <input type="email" name="email" required autocomplete="email" placeholder="nama@organisasi.id" />
+          <input type="email" name="email" required autocomplete="email" placeholder="nama@brand.id" />
         </label>
         <label>
           <span>Password (min. 8 karakter)</span>
           <input type="password" name="password" required autocomplete="new-password" minlength="8" />
         </label>
-        <button type="submit" class="btn btn-primary">Buat Akun</button>
+        <button type="submit" class="btn btn-primary">Buat Akun User</button>
       </form>
 
       <div id="auth-error" class="alert alert-error hidden" role="alert"></div>
-      <p class="footnote">Prinsip data: nilai hilang/tidak didukung tetap <strong>N/A</strong>, bukan 0. Dataset demo selalu terisolasi dari data nyata.</p>
+      <p class="footnote">Akun awal: <code>admin@profpulse.local</code> / <code>admin12345</code>. Model: <strong>One-Time Purchase</strong> (tanpa subscription).</p>
     </div>
   </div>
 
@@ -60,46 +61,32 @@
       <div class="sidebar-brand">
         <span class="brand-dot" aria-hidden="true"></span>
         <span>ProfPulse</span>
+        <span class="version-pill">v2</span>
       </div>
 
-      <div class="sidebar-control">
-        <label for="workspace-select">Workspace</label>
-        <select id="workspace-select" aria-label="Pilih workspace aktif"></select>
-        <button type="button" id="btn-new-workspace" class="btn btn-ghost btn-sm">+ Workspace</button>
-      </div>
-
-      <div class="sidebar-control">
-        <label for="dataset-select">Dataset</label>
-        <select id="dataset-select" aria-label="Pilih dataset terisolasi">
-          <option value="demo">DEMO (Sintetis Terisolasi)</option>
-          <option value="real">REAL (Data Nyata / Impor)</option>
-        </select>
-      </div>
-
-      <nav class="nav-list" aria-label="Menu fitur">
+      <nav class="nav-list" aria-label="Menu utama">
+        <div class="nav-section">Utama</div>
         <button type="button" class="nav-item active" data-view="dashboard">Dashboard</button>
-        <button type="button" class="nav-item" data-view="profiles">Profil &amp; Overview</button>
-        <button type="button" class="nav-item" data-view="er">Kalkulator ER</button>
-        <button type="button" class="nav-item" data-view="posts">Post Analyzer</button>
-        <button type="button" class="nav-item" data-view="compare">Perbandingan</button>
-        <button type="button" class="nav-item" data-view="imports">Impor CSV</button>
-        <button type="button" class="nav-item" data-view="campaigns">Kampanye</button>
-        <button type="button" class="nav-item" data-view="reports">Laporan &amp; Ekspor</button>
-        <button type="button" class="nav-item" data-view="integrations">Koneksi &amp; Pack</button>
-        <button type="button" class="nav-item" data-view="alerts">Alerts</button>
-        <button type="button" class="nav-item" data-view="intelligence">Score, Audiens &amp; AI</button>
-        <button type="button" class="nav-item" data-view="discovery">Discovery</button>
-        <button type="button" class="nav-item" data-view="diagnostics">Diagnostik &amp; Audit</button>
+        <button type="button" class="nav-item" data-view="search">Cari Kreator</button>
+        <button type="button" class="nav-item" data-view="history">Riwayat Analisis</button>
+        <button type="button" class="nav-item" data-view="compare">Bandingkan Kreator</button>
+
+        <div id="admin-nav-section" class="hidden">
+          <div class="nav-section">Administrator</div>
+          <button type="button" class="nav-item" data-view="admin-providers">Provider Config</button>
+          <button type="button" class="nav-item" data-view="admin-usage">Usage &amp; Budget Guard</button>
+          <button type="button" class="nav-item" data-view="admin-valuation">Parameter Valuasi</button>
+          <button type="button" class="nav-item" data-view="admin-system">Users &amp; Logs</button>
+        </div>
       </nav>
 
       <div class="sidebar-footer">
-        <div id="user-badge" class="muted small"></div>
+        <div id="user-badge" class="small"></div>
         <button type="button" id="btn-logout" class="btn btn-ghost btn-sm">Keluar</button>
       </div>
     </aside>
 
     <main id="main-content" class="main-content" tabindex="-1">
-      <div id="dataset-banner" class="banner hidden" role="status"></div>
       <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
       <div id="view-root" class="view-root"></div>
     </main>

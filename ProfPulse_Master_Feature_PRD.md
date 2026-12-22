@@ -1,630 +1,1403 @@
-# ProfPulse — Profile Intelligence & Engagement Analytics Platform
-## Master Feature PRD + Workflow + Free API Research
+# PROFPULSE
+## Product Requirements Document (PRD)
 
-> **Status:** Product specification draft  
-> **Product name:** ProfPulse  
-> **Purpose:** Analyze creator, influencer, brand, and social profile engagement using authorized platform data, user-imported data, and clearly labeled public metrics.  
-> **Important:** API access, available metrics, quotas, review requirements, and platform policies can change. Verify each platform's current developer terms before implementation. “Free API” means no per-call API fee in many cases; it does **not** guarantee instant approval, unlimited usage, access to every account, or access to private analytics.
-
----
-
-## 1. Product Vision
-
-ProfPulse helps users answer:
-
-- How strong is this profile's engagement?
-- Which posts perform best, and why?
-- Is engagement improving or declining over time?
-- How does this profile compare with similar profiles?
-- Which creators or profiles are worth further review for a campaign?
-- What evidence supports each result, and how fresh is the data?
-
-ProfPulse should provide a practical profile-analysis workspace with:
-1. Profile overview and engagement snapshot
-2. Engagement-rate calculator with configurable formulas
-3. Historical trend charts when snapshots/data are available
-4. Post-level performance table and ranking
-5. Cross-profile comparison and benchmarking
-6. Creator/KOL list and campaign workspace
-7. Reports, export, and data provenance
-8. API-connected analytics for profiles that authorize access
-9. Manual/CSV/Excel import for metrics that cannot be retrieved via API
-10. Clear data-quality warnings and honest limitations
-
-## 2. Product Principles
-
-- **No fabricated metrics:** missing data remains missing; never convert missing values into zero unless the metric is truly measured as zero.
-- **Source labels:** every value records its source, collection time, and access method.
-- **Permission-first:** use official APIs and authorized account connections wherever possible.
-- **Public vs private analytics:** public counts are not equivalent to account-owner insights such as reach, impressions, watch time, or audience demographics.
-- **No false precision:** estimated values and ProfPulse internal scores must be labeled as estimates/scores, not platform metrics.
-- **Platform-specific definitions:** don't merge views, reach, impressions, and unique viewers as if identical.
-- **Reproducible formulas:** each calculated rate shows its formula and denominator.
-- **No guaranteed fake-follower detection:** suspicious audience signals may be flagged for review, but ProfPulse should not claim certainty without validated evidence.
-- **Privacy and compliance:** collect only necessary data, respect platform terms, provide deletion/export controls, and secure OAuth tokens.
-
-## 3. Target Users
-
-- Influencer / creator managers
-- Marketing and social media teams
-- Agencies managing multiple profiles
-- Brands researching potential KOLs
-- Creators tracking their own performance
-- Students / demo users working with sample or imported data
-
-## 4. Supported Platforms (Initial Product Scope)
-
-Suggested initial integrations:
-- Instagram Professional accounts (Business / Creator)
-- Facebook Pages
-- YouTube channels
-- TikTok accounts, subject to API product and approval availability
-- LinkedIn Pages, subject to app/product access approval
-- Optional later: Threads, Pinterest, Bluesky, X
-
-ProfPulse must show a platform-specific availability matrix rather than promising the same analytics for every network.
+**Product Type:** Creator Analytics & Valuation Tool  
+**Business Model:** One-Time Purchase (Jual Putus)  
+**Document Version:** 2.0  
+**Status:** Product Specification  
+**Target User:** Client / Brand / Business / Creator Research Team
 
 ---
 
-# 5. Feature Catalog
+# 1. Product Overview
 
-## 5.1 Profile Registry
+## 1.1. Deskripsi Produk
 
-Users can:
-- Add a profile by platform and handle/profile URL
-- Connect their own profile via official OAuth where supported
-- Add a profile manually for research
-- Assign profile category, country/region, niche, creator tier, and campaign tags
-- Add notes and data owner/source
-- Mark a profile as active, archived, or under review
-- Import profile records through CSV/XLSX template
+ProfPulse adalah tools analisis kreator media sosial yang dirancang untuk mengubah data akun kreator menjadi informasi terukur yang dapat digunakan untuk mendukung keputusan bisnis.
 
-Profile record fields:
-- Platform
-- Handle / display name
-- Profile URL
-- Profile type (creator, business, page, channel, other)
-- Category / niche
-- Followers/subscribers (with timestamp)
-- Data source and access type
-- Data freshness
-- Notes and tags
+Pengguna cukup memasukkan username atau handle akun kreator, memilih platform yang didukung, kemudian sistem akan mengumpulkan data yang tersedia, mengolah metrik performa, dan menghasilkan analisis mengenai:
 
-## 5.2 Profile Overview / Engagement Snapshot
+1. Account Overview & Quality Score.
+2. Engagement Metrics.
+3. Creator Valuation & Earnings.
+4. Audience Insights.
 
-Show:
-- Followers/subscribers
-- Number of posts included in the analysis
-- Total likes, comments, shares, saves, views, or other available interactions
-- Average and median interactions per post
-- Engagement rate(s)
-- Latest available data timestamp
-- Data coverage and missing metrics
-- Profile trend if historical snapshots exist
+ProfPulse membantu pengguna memahami performa kreator tanpa harus menghitung engagement secara manual, memeriksa banyak postingan satu per satu, atau memperkirakan nilai endorsement hanya berdasarkan jumlah followers.
 
-Each card should include tooltip/help text defining the metric and its source.
+## 1.2. Masalah yang Ingin Diselesaikan
 
-## 5.3 Engagement Rate Calculator
+Proses evaluasi kreator secara manual memiliki beberapa kendala:
 
-Offer named formulas with configurable selection:
+- Pengumpulan data dari banyak postingan membutuhkan waktu.
+- Perhitungan engagement rate sering dilakukan secara manual.
+- Jumlah followers tidak selalu mencerminkan kualitas audiens.
+- Brand kesulitan memperkirakan nilai endorsement kreator.
+- Data performa akun tersebar dan sulit dibandingkan.
+- Perkiraan pendapatan kreator sering tidak memiliki dasar perhitungan yang jelas.
 
-### ER by Followers (per post)
-`ER by Followers (%) = (Likes + Comments + Shares + Saves) / Followers × 100`
+ProfPulse menyediakan satu tempat untuk mengumpulkan, mengolah, dan menyajikan informasi tersebut.
 
-Only include interaction types actually available. The UI must display which fields were included.
+## 1.3. Product Goals
 
-### Average ER by Followers
-`Average ER (%) = Average(post interactions / follower count at selected snapshot) × 100`
+Tujuan utama ProfPulse:
 
-### ER by Reach
-`ER by Reach (%) = Interactions / Reach × 100`
+- Mempercepat proses analisis akun kreator.
+- Menyediakan metrik engagement yang dapat ditelusuri.
+- Memberikan indikator kualitas akun berdasarkan data yang tersedia.
+- Menghasilkan estimasi nilai endorsement dan pendapatan dengan asumsi transparan.
+- Menyediakan informasi audiens apabila data yang sah tersedia.
+- Membantu pengguna membuat keputusan berdasarkan data, bukan sekadar perkiraan subjektif.
 
-Use only when reach is available from authorized account insights. Reach is not interchangeable with followers.
+## 1.4. Batasan Produk
 
-### ER by Views
-`ER by Views (%) = Interactions / Views × 100`
+ProfPulse bukan:
 
-Use only where the platform's view definition is known and show that definition.
+- Social media management platform.
+- Tools untuk menjadwalkan atau mempublikasikan konten.
+- Platform membership.
+- Platform SaaS dengan subscription bulanan.
+- Marketplace influencer.
+- Sistem pembayaran endorsement.
+- Tools untuk membeli followers atau meningkatkan engagement secara otomatis.
 
-### Video Engagement
-May include likes, comments, shares, and saves. Watch time or completion rate should be shown separately, not added into the engagement count.
+Fokus produk adalah **analisis dan valuasi akun kreator**.
 
-### Calculator safeguards
-- Denominator zero or missing → show “N/A”, never Infinity/NaN.
-- Missing interaction metric → mark formula as partial and show included metrics.
-- Compare rates only when formula, platform, content type, date range, and metric coverage are compatible.
-- Show exact post count and excluded posts.
-- Offer average and median; median reduces distortion from viral outliers.
+---
 
-## 5.4 Performance Dashboard
+# 2. Business Model & Product Ownership
 
-Dashboard filters:
-- Date range
-- Platform
-- Profile
-- Content type
-- Campaign/tag
-- Data source
-- Metric
+## 2.1. Model Penjualan
 
-Dashboard components:
-- KPI cards
-- Engagement-rate trend line
-- Followers/subscribers trend
-- Interactions trend
-- Views/reach trend when available
-- Best-performing posts
-- Underperforming posts
-- Content-type comparison
-- Data freshness / sync status
+ProfPulse dikembangkan untuk dijual kepada client sebagai produk jadi dengan sistem pembayaran satu kali.
 
-## 5.5 Post / Content Analyzer
+Ketentuan:
 
-Post fields:
-- Platform post ID / URL
-- Publish date and time
-- Caption/title (only if available/authorized/imported)
-- Content type: image, carousel, Reel/short, video, text, live, other
-- Likes, comments, shares, saves, views, reach, impressions, watch time (platform dependent)
-- Engagement rate
-- Data source and captured-at timestamp
+| Komponen | Ketentuan |
+|---|---|
+| Model penjualan | One-time purchase |
+| Membership | Tidak tersedia |
+| Subscription | Tidak tersedia |
+| Monthly billing | Tidak tersedia |
+| Paket Basic/Pro | Tidak diperlukan |
+| Pembatasan berdasarkan paket | Tidak tersedia |
+| Penggunaan aplikasi | Berdasarkan lisensi dan kesepakatan penjualan |
+| Biaya API eksternal | Mengikuti penggunaan dan ketentuan provider |
+| Biaya maintenance | Berdasarkan kesepakatan terpisah jika diperlukan |
 
-Features:
-- Sort and filter posts
-- Rank top posts by engagement, interactions, views, or reach
-- Compare post types
-- Identify best posting days/time only if sufficient timestamped data exists
-- Flag outliers
-- Show sample size and data coverage
-- Export post table
+## 2.2. Kepemilikan dan Operasional
 
-Do not claim that correlation proves a post format or publishing time caused better performance.
+Setelah proses penjualan, client menggunakan aplikasi sesuai ruang lingkup lisensi yang disepakati.
 
-## 5.6 Historical Growth Tracker
+Sistem tetap memerlukan konfigurasi teknis seperti:
 
-- Save periodic snapshots of followers/subscribers and public/profile metrics
-- Track absolute and percentage change
-- Display daily/weekly/monthly trends
-- Track growth acceleration/deceleration
-- Compare periods
-- Support manual snapshot upload
+- API credentials.
+- Apify credentials apabila digunakan.
+- Database.
+- Server atau hosting.
+- Scheduler untuk pembaruan data.
+- Monitoring penggunaan API dan scraping.
+
+Biaya infrastruktur dan provider eksternal harus dibedakan dari harga pembelian ProfPulse.
+
+## 2.3. Tidak Ada Sistem Subscription
+
+Jangan membangun fitur berikut:
+
+- Subscription plans.
+- Membership tiers.
+- Monthly usage billing.
+- Payment gateway untuk tagihan berulang.
+- Subscription expiration.
+- Paket pencarian berdasarkan level akun.
+- Halaman upgrade plan.
+
+Apabila diperlukan pembatasan penggunaan, pembatasan hanya berasal dari batas teknis, keamanan, kuota provider, atau konfigurasi administrator.
+
+---
+
+# 3. User Roles
+
+## 3.1. Administrator
+
+Administrator bertugas mengelola konfigurasi dan operasional aplikasi.
+
+Hak akses:
+
+- Mengelola pengguna aplikasi.
+- Mengatur koneksi API.
+- Mengatur konfigurasi provider.
+- Melihat penggunaan Apify.
+- Mengelola cache dan data analisis.
+- Mengatur parameter valuasi.
+- Melihat log aktivitas dan error.
+- Mengatur jadwal pembaruan data.
+
+## 3.2. Application User
+
+Pengguna utama yang menggunakan tools untuk menganalisis kreator.
+
+Hak akses:
+
+- Login ke aplikasi.
+- Mencari akun kreator.
+- Melihat hasil analisis.
+- Melihat metrik engagement.
+- Melihat estimasi valuasi.
+- Melihat audience insights jika tersedia.
+- Menyimpan riwayat analisis.
+- Membandingkan akun kreator.
+- Mengunduh laporan.
+
+Hak akses detail dapat disesuaikan dengan kesepakatan client.
+
+---
+
+# 4. Core Product Modules
+
+ProfPulse memiliki empat modul utama.
+
+## 4.1. Account Overview & Quality Score
+
+### Tujuan
+
+Menyajikan informasi dasar akun dan indikator kualitas akun kreator.
+
+### A. Profile Information
+
+Data yang ditampilkan:
+
+- Profile picture.
+- Username.
+- Display name.
+- Biography.
+- Platform.
+- Content category / niche.
+- Followers / subscribers.
+- Following apabila tersedia.
+- Total posts atau videos apabila tersedia.
+- Account URL.
+
+### B. Content Category
+
+Kategori kreator yang dapat digunakan:
+
+- Beauty.
+- Fashion.
+- Technology.
+- Gaming.
+- Lifestyle.
+- Food.
+- Travel.
+- Education.
+- Finance.
+- Entertainment.
+- Fitness.
+- Other.
+
+Kategori dapat diperoleh dari data provider atau ditentukan secara manual oleh pengguna apabila sistem tidak dapat mengidentifikasinya.
+
+### C. Account Quality Score
+
+Sistem menghasilkan indikator kualitas akun dalam skala 0–100.
+
+Contoh tampilan:
+
+| Score | Interpretasi |
+|---|---|
+| 90–100 | Indikator kualitas sangat baik |
+| 75–89 | Indikator kualitas baik |
+| 60–74 | Perlu diperhatikan |
+| 40–59 | Indikator kualitas rendah |
+| 0–39 | Membutuhkan pemeriksaan lebih lanjut |
+
+Faktor penilaian yang dapat digunakan:
+
+- Engagement consistency.
+- Engagement dibandingkan jumlah followers.
+- Konsistensi performa postingan.
+- Pola pertumbuhan followers.
+- Kualitas dan kelengkapan data.
+- Anomali performa yang dapat diamati.
+
+**Ketentuan penting:**
+
+Quality Score bukan bukti bahwa sebuah akun memiliki followers palsu atau bot.
+
+Sistem hanya boleh menyajikan indikasi berdasarkan pola data yang tersedia. Jangan menyatakan akun melakukan pembelian followers tanpa bukti yang dapat diverifikasi.
+
+Setiap hasil harus memiliki:
+
+- Score.
+- Interpretasi.
+- Faktor penilaian.
+- Data pendukung.
+- Confidence level.
+- Keterbatasan analisis.
+
+---
+
+## 4.2. Engagement Metrics
+
+### Tujuan
+
+Mengukur performa konten dan interaksi audiens terhadap kreator.
+
+### A. Engagement Rate
+
+ProfPulse harus mendukung beberapa metode perhitungan.
+
+**Engagement Rate by Followers**
+
+ER = ((Likes + Comments) / Followers) × 100%
+
+**Engagement Rate by Views**
+
+ER by Views = ((Likes + Comments) / Views) × 100%
+
+Jika tersedia, sistem juga dapat menghitung engagement yang memasukkan shares atau bentuk interaksi lain.
+
+Setiap metode harus ditampilkan dengan label yang jelas. Jangan mencampur formula yang berbeda dalam satu angka tanpa penjelasan.
+
+### B. Average Performance
+
+Sistem menghitung rata-rata performa konten dalam periode analisis.
+
+Metrik:
+
+- Average Likes.
+- Average Comments.
+- Average Shares.
+- Average Views.
+- Total Engagement.
+- Average Engagement Rate.
+
+### C. Analysis Period
+
+Periode analisis utama:
+
+- Last 7 Days.
+- Last 30 Days.
+- Last 90 Days.
+
+Periode harus menyesuaikan data yang tersedia.
+
+Jika data tidak mencukupi, tampilkan jumlah postingan yang benar-benar dianalisis.
+
+### D. Growth Chart
+
+Grafik perkembangan akun:
+
+- Follower growth.
+- Follower decrease.
+- Net follower growth.
+- Historical snapshots.
+
+Grafik pertumbuhan hanya boleh dibuat berdasarkan snapshot historis yang benar-benar tersimpan.
+
+Jangan mengarang data pertumbuhan harian jika sistem hanya memiliki satu snapshot terbaru.
+
+---
+
+## 4.3. Valuation & Earnings
+
+### Tujuan
+
+Memberikan estimasi nilai komersial kreator berdasarkan performa konten, ukuran audiens, niche, dan parameter valuasi.
+
+Modul ini merupakan salah satu diferensiasi utama ProfPulse.
+
+### A. Estimated Rate Card
+
+Sistem memperkirakan nilai endorsement kreator berdasarkan format konten.
+
+Contoh format:
+
+- Instagram Feed Post.
+- Instagram Reels.
+- TikTok Video.
+- YouTube Shorts.
+- YouTube Dedicated Video.
+
+Informasi yang ditampilkan:
+
+- Estimated minimum rate.
+- Estimated average rate.
+- Estimated maximum rate.
+- Platform.
+- Content format.
+- Calculation assumptions.
+- Confidence level.
+
+Contoh tampilan:
+
+| Content Format | Estimated Rate |
+|---|---:|
+| Instagram Reels | Rp X – Rp X |
+| TikTok Video | Rp X – Rp X |
+| YouTube Video | Rp X – Rp X |
+
+Nilai di atas harus dihasilkan oleh model valuasi yang dikonfigurasi berdasarkan benchmark yang dapat dipertanggungjawabkan.
+
+### B. Valuation Factors
+
+Faktor yang dapat digunakan:
+
+- Followers / subscribers.
+- Average views.
+- Average engagement.
+- Engagement consistency.
+- Content niche.
+- Platform.
+- Format konten.
+- Geographic market.
+- Benchmark harga endorsement.
+
+Niche seperti finance atau technology dapat memiliki nilai komersial yang berbeda dari entertainment. Namun, perbedaan tersebut harus didukung oleh benchmark atau koefisien yang dapat dikonfigurasi, bukan asumsi permanen tanpa sumber.
+
+### C. YouTube Ad Revenue Estimation
+
+Untuk kreator YouTube, sistem dapat memperkirakan potensi pendapatan iklan berdasarkan:
+
+- Estimated monthly views.
+- Estimated yearly views.
+- Estimated RPM.
+- Viewer geography apabila tersedia.
+- Content category apabila tersedia.
+
+Formula estimasi:
+
+Estimated Revenue = (Eligible Views / 1,000) × Estimated RPM
+
+Pendapatan ini hanya estimasi.
+
+ProfPulse tidak boleh mengklaim mengetahui pendapatan AdSense aktual apabila tidak memiliki akses sah ke data monetisasi kreator.
+
+### D. Creator Payout Tracking
+
+Fitur ini digunakan untuk mencatat insentif atau pembayaran berbasis performa.
+
+Contoh:
+
+- Rate: Rp50.000 per 1.000 views.
+- Recorded Views: 100.000.
+- Estimated Incentive: Rp5.000.000.
 
 Formula:
-`Growth (%) = (Current value - Previous value) / Previous value × 100`
 
-If previous value is zero or missing, show N/A and explain why.
+Payout = (Eligible Views / 1,000) × Rate per 1,000 Views
 
-Historical tracking cannot reconstruct data from before ProfPulse began collecting it unless the user imports historical records.
+Status pencatatan:
 
-## 5.7 Profile Comparison / Benchmarking
+- Pending.
+- Calculated.
+- Approved.
+- Paid.
+- Rejected.
 
-Compare multiple profiles:
-- Followers/subscribers
-- Median interactions per post
-- Engagement rate using a selected consistent formula
-- Post frequency
-- Views/reach where comparable
-- Content-type distribution
-- Trend over selected time window
-- Campaign suitability notes
+Fitur ini merupakan pencatatan internal berdasarkan ketentuan pembayaran yang dimasukkan pengguna.
 
-Controls:
-- Same platform filter or explicit cross-platform warning
-- Normalize by follower count where appropriate
-- Use median as a robust comparison
-- Display differences in data coverage
-- Don't present universal “good ER” thresholds as facts; allow configurable benchmarks and provide context by niche/platform/format.
+ProfPulse bukan payment gateway dan tidak melakukan transfer uang.
 
-## 5.8 Creator / KOL Discovery (Later Phase)
+### E. Financial Data Labels
 
-- Search/filter ProfPulse's own authorized or legally sourced dataset
-- Filter by platform, niche, follower range, engagement range, country/region, content type, and tags
-- Similar-profile/lookalike suggestions only when supported by transparent criteria
-- Save candidates to campaign lists
-- Export shortlist
-- Clearly disclose data source, update date, and limitations
+Setiap nilai keuangan wajib dibedakan menjadi:
 
-Do not build this by repurposing data from APIs whose terms prohibit creator ranking/discovery use.
+1. Estimated Value — hasil perhitungan sistem.
+2. User Provided Value — nilai yang dimasukkan pengguna.
+3. Actual Value — nilai aktual yang didukung sumber data sah.
 
-## 5.9 Audience Insights / Quality Signals
-
-Where official account-owner API provides audience insights, show:
-- Age/gender/country/city distributions as platform permits
-- Follower activity time windows
-- Engaged vs reached audience differences
-- Data threshold/availability notes
-
-Optional audience-quality indicators:
-- Sudden unexplained follower spikes
-- Low interaction relative to profile's own historical baseline
-- Repeated suspicious patterns across imported snapshots
-- Inconsistent public metrics
-
-These are **review flags**, not proof of fake followers or fraud. Avoid definitive “fake follower percentage” unless backed by a validated and transparent method.
-
-## 5.10 ProfPulse Profile Score
-
-A configurable internal score may combine:
-- Engagement rate
-- Median interactions
-- Growth trend
-- Posting consistency
-- Data coverage / confidence
-
-Requirements:
-- Label it “ProfPulse Score” (proprietary/internal), not an official platform score
-- Show component weights and calculation
-- Show confidence/data coverage separately
-- Allow user to change weights
-- Avoid scoring profiles with insufficient data or mark the score low-confidence
-- Never imply the score guarantees campaign success
-
-## 5.11 Campaign Workspace
-
-- Create campaign and set objectives
-- Add candidate profiles
-- Store outreach status and campaign notes
-- Track agreed deliverables
-- Record campaign post URLs and performance metrics
-- Compare expected vs actual performance
-- Calculate cost per engagement / cost per view if user enters spend and metrics
-- Export campaign summary
-
-Formulas:
-`CPE = Campaign spend / Total measured engagements`
-`CPV = Campaign spend / Total measured views`
-If spend or denominator is zero/missing, show N/A.
-
-## 5.12 AI Insights (Optional, Later)
-
-AI can:
-- Summarize observed changes
-- Explain top/bottom post patterns
-- Draft report narrative
-- Suggest questions for further analysis
-- Highlight missing data or unusual changes
-
-AI must:
-- Use only supplied ProfPulse data
-- Cite the metric/date range used in each insight
-- Distinguish observation from hypothesis
-- Never invent audience demographics or causes
-- Avoid claims like “this post went viral because…” unless evidence supports the causal claim
-
-## 5.13 Reports & Export
-
-- PDF report
-- CSV/XLSX export
-- Campaign report
-- Profile comparison report
-- Date-range summary
-- Data-source / freshness footer
-- Formula definitions
-- Excluded/missing metric notes
-
-## 5.14 Alerts
-
-Optional:
-- Engagement rate changed beyond configurable threshold
-- Follower growth changed significantly
-- New post has metrics available
-- Data sync failed / token expired
-- Data has become stale
-
-Alerts should include the source, time window, and threshold that triggered them.
-
-## 5.15 Workspace & Roles
-
-Roles:
-- Owner/Admin
-- Analyst/Editor
-- Viewer/Client
-
-Controls:
-- Workspace membership
-- Profile/campaign access
-- Audit log
-- Token access restrictions
-- Data export/delete
-- Client-facing read-only report view
+Jangan menyamakan estimasi dengan pendapatan aktual.
 
 ---
 
-# 6. ProfPulse Workflow
+## 4.4. Audience Insights
 
-## 6.1 First-Time Setup
+### Tujuan
 
-1. User opens ProfPulse and creates a workspace.
-2. User chooses the workspace purpose: personal analytics, agency, brand research, or campaign tracking.
-3. User selects platforms to analyze.
-4. ProfPulse explains each platform's data access options:
-   - Connect account through official OAuth
-   - Add profile manually and use public metrics where legally/technically available
-   - Import CSV/XLSX
-   - Use demo dataset
-5. User confirms data-source and privacy notes.
-6. ProfPulse creates a workspace dashboard with selected profiles.
+Memberikan gambaran karakteristik audiens kreator.
 
-## 6.2 Add / Connect a Profile
+Data yang diharapkan:
 
-1. Click **Add Profile**.
-2. Choose platform.
-3. Enter profile URL/handle or connect via OAuth.
-4. If OAuth is selected, redirect to platform authorization page.
-5. User grants requested scopes.
-6. ProfPulse stores token securely and fetches permitted account/post metrics.
-7. Data normalizer maps API fields to ProfPulse's canonical metric model.
-8. ProfPulse validates the response and records source, fetch time, API version, and coverage.
-9. Show profile overview with unavailable metrics explicitly marked.
-10. If no official analytics access exists, offer manual/CSV import or public-data mode (only from permitted sources).
+- Gender distribution.
+- Age distribution.
+- Country distribution.
+- City distribution.
 
-## 6.3 Analyze Engagement
+Contoh visualisasi:
 
-1. User opens a profile.
-2. Selects platform, date range, post type, and desired ER formula.
-3. ProfPulse fetches cached data or syncs permitted API data.
-4. System validates counts and checks for missing/zero denominators.
-5. Calculator computes per-post and aggregate metrics.
-6. Dashboard shows average, median, trend, top posts, and coverage.
-7. User can open a metric to see formula, input values, source, and timestamp.
-8. User exports a report or saves the analysis to a campaign.
+- Gender: Donut Chart.
+- Age Range: Bar Chart.
+- Country: Geographic Distribution.
+- City: Ranked List.
 
-## 6.4 Compare Profiles
+### Data Availability Rules
 
-1. User selects two or more profiles.
-2. ProfPulse checks whether metrics and formulas are comparable.
-3. If not comparable, it displays a warning and disables misleading combined rankings.
-4. User selects comparison formula and date range.
-5. ProfPulse renders a table and chart with coverage labels.
-6. User saves the comparison or exports it.
+Informasi demografi tidak selalu tersedia melalui data publik.
 
-## 6.5 Campaign Workflow
+Sumber yang dapat digunakan:
 
-1. Create campaign with objective, dates, budget (optional), and target audience/niche.
-2. Add candidate profiles from registry or discovery.
-3. Review profile metrics, source, freshness, and confidence.
-4. Set candidate status: New, Shortlisted, Contacted, Negotiating, Confirmed, Published, Completed, Rejected.
-5. Enter deliverables and expected metrics.
-6. Add post links after publication.
-7. Sync or import actual campaign metrics.
-8. Calculate campaign totals and cost metrics.
-9. Compare expected vs actual performance.
-10. Generate campaign report.
+- Authorized platform analytics.
+- Data yang diunggah pemilik akun.
+- Provider resmi atau pihak ketiga dengan akses dan dasar penggunaan yang sah.
 
-## 6.6 Scheduled Sync / Data Refresh
+Jika data tidak tersedia, sistem menampilkan:
 
-1. Scheduler selects profiles with valid authorization and due refresh time.
-2. Check token validity and platform rate limits.
-3. Fetch only allowed metrics and necessary fields.
-4. Store raw response metadata securely (avoid unnecessary personal data).
-5. Normalize metrics and validate.
-6. Save a dated snapshot for trend history.
-7. Update freshness status and sync logs.
-8. If failed, preserve last successful data and show failure; never overwrite with empty/zero.
-9. Notify user when reauthorization is required.
+**Audience data unavailable.**
 
-## 6.7 CSV / Excel Import Workflow
+Jangan membuat estimasi demografi hanya berdasarkan username, foto profil, atau asumsi kategori konten.
 
-1. User downloads ProfPulse template.
-2. Fills profile/post rows and source/date fields.
-3. Uploads file.
-4. ProfPulse validates columns, dates, numeric fields, duplicate IDs, and platform labels.
-5. Preview accepted rows and errors.
-6. User confirms import.
-7. System saves data with source=`user_import`.
-8. Dashboard marks imported data and its timestamp.
-9. User can export the normalized data later.
-
-## 6.8 Report Workflow
-
-1. Select profile, campaign, or comparison.
-2. Choose date range and report type.
-3. ProfPulse generates charts, summary metrics, formulas, source/freshness notes, and limitations.
-4. User previews report.
-5. Export PDF/CSV/XLSX or share a read-only link, if workspace permissions allow.
+Setiap informasi audiens harus mencantumkan sumber dan status datanya.
 
 ---
 
-# 7. Free / No-Per-Call-Cost API Options
+# 5. Main Application Workflow
 
-**Important distinction:** official APIs often have no per-request fee but may require developer registration, OAuth, app review, approved use cases, account ownership/management, quota limits, or restricted metric access. Free API access is not the same as unrestricted public-profile analytics.
+## 5.1. Workflow Overview
 
-## 7.1 Official APIs
+Alur utama aplikasi:
 
-| Platform | API | Typical useful data | Access / limitations | Official documentation |
-|---|---|---|---|---|
-| Instagram | Instagram Graph API / Instagram Platform Insights | Professional-account and media insights; available metrics may include views, reach, interactions, followers, and audience insights | Mainly Business/Creator accounts; owner authorization; permissions and App Review may apply; not general analytics for arbitrary personal accounts | https://developers.facebook.com/docs/instagram-platform/ |
-| Facebook | Meta Graph API + Page Insights | Page and post performance, engagement and available audience trends | Pages / authorized assets; permissions and review may apply; not personal-profile analytics | https://developers.facebook.com/docs/insights/ |
-| YouTube | YouTube Data API v3 | Public channel/video metadata, counts and video statistics | API key/OAuth; quota-based; owner-only analytics require YouTube Analytics API OAuth | https://developers.google.com/youtube/v3 |
-| YouTube Analytics | YouTube Analytics API | Authorized channel reports such as watch time, audience and traffic metrics, subject to report availability | Channel owner authorization; quota and report-specific constraints | https://developers.google.com/youtube/analytics |
-| TikTok | TikTok Display API | Authorized user's basic profile and video information, depending on approved scopes | App registration, OAuth and product/scope approval; not a general arbitrary-profile analytics API | https://developers.tiktok.com/ |
-| TikTok Business | TikTok API for Business / Accounts API | Owned account reporting/insights for approved business use cases | Access application and scope approval may apply; policy restrictions especially for using account data to build third-party creator discovery/ranking products | https://business-api.tiktok.com/portal/docs/ |
-| LinkedIn | LinkedIn APIs / Community Management | Page and post metrics for eligible approved applications | Access is limited; products/scopes and partner/app review may be required; personal profile analytics are restricted | https://learn.microsoft.com/en-us/linkedin/ |
-| Pinterest | Pinterest API v5 | Pins, boards and business-account analytics where permitted | Developer app, OAuth, business account and approved scopes may be required | https://developers.pinterest.com/ |
-| Bluesky | AT Protocol public APIs | Public profile/post data and public engagement counts | Public endpoints are more open, but rate limits, service terms and data semantics still apply; no private reach/impressions | https://docs.bsky.app/ |
-| Threads | Threads API | Authorized profile, posts and supported insights | Meta developer setup, OAuth, scopes and feature availability apply | https://developers.facebook.com/docs/threads/ |
-| X | X API | Post/account data depending on tier | Do not assume useful read analytics are free; pricing/access tiers can change and reads may be paid or limited | https://developer.x.com/en/docs |
+1. User membuka aplikasi.
+2. User melakukan login.
+3. User masuk ke Dashboard.
+4. User memilih platform.
+5. User memasukkan username kreator.
+6. Sistem memvalidasi username.
+7. Sistem memeriksa database dan cache.
+8. Jika data masih relevan, sistem menggunakan data tersimpan.
+9. Jika data belum tersedia atau sudah kedaluwarsa, sistem mengambil data dari provider yang dikonfigurasi.
+10. Sistem menyimpan raw data dan metadata sumber.
+11. Formula Engine mengolah data.
+12. Valuation Engine menghitung estimasi nilai.
+13. Sistem menyusun hasil analisis.
+14. User melihat Creator Analytics Dashboard.
+15. User dapat membandingkan, menyimpan, atau mengekspor hasil analisis.
 
-## 7.2 Free-Tier Unified API Providers (Third-Party)
+## 5.2. Detailed Workflow
 
-These can simplify multi-platform integration but are not “official platform APIs.” Their free plans, credit counts, analytics coverage, and terms can change. Verify current pricing and data rights before adopting.
+### Step 1 — Authentication
 
-| Provider | Potential benefit | Check before use |
+User membuka aplikasi dan melakukan login.
+
+Sistem memvalidasi:
+
+- Email atau username.
+- Password.
+- Status akun.
+- Role pengguna.
+
+Setelah berhasil, user diarahkan ke dashboard utama.
+
+### Step 2 — Dashboard
+
+Dashboard menampilkan:
+
+- Search Creator.
+- Recent Analyses.
+- Total Profiles Analyzed.
+- Supported Platforms.
+- Quick Access.
+- Data Update Information.
+
+Dashboard bukan social media monitoring feed. Fokusnya adalah memulai analisis dan mengakses hasil analisis sebelumnya.
+
+### Step 3 — Creator Search
+
+User memasukkan:
+
+- Platform.
+- Username / Handle.
+
+Contoh:
+
+`@creatorname`
+
+Sistem melakukan validasi format dan memeriksa apakah akun ditemukan.
+
+Jika username tidak valid atau akun tidak ditemukan, tampilkan pesan kesalahan yang jelas.
+
+### Step 4 — Data Availability Check
+
+Sebelum mengambil data baru, sistem memeriksa database.
+
+Kondisi:
+
+**A. Data masih tersedia dan fresh**
+
+Sistem menggunakan data tersimpan.
+
+**B. Data tersedia tetapi stale**
+
+Sistem dapat menggunakan data sebelumnya sambil menjadwalkan pembaruan, atau memperbaruinya sesuai kebutuhan.
+
+**C. Data belum tersedia**
+
+Sistem memulai proses pengumpulan data.
+
+**D. Provider gagal mengambil data**
+
+Sistem menampilkan status kegagalan dan tidak membuat angka palsu.
+
+### Step 5 — Data Collection
+
+Data diambil melalui sumber yang tersedia dan diizinkan.
+
+Sumber potensial:
+
+- YouTube Data API.
+- Instagram Graph API.
+- API resmi platform lainnya.
+- Third-party data provider.
+- Apify Actors yang sesuai dengan kebijakan platform dan ketentuan provider.
+- Data impor yang diberikan pemilik akun.
+
+Pengumpulan data harus memperhatikan:
+
+- Platform Terms of Service.
+- Privacy requirements.
+- API rate limits.
+- Data permissions.
+- Provider usage limits.
+
+Tidak boleh mengandalkan bypass login, CAPTCHA, rate limit, atau sistem anti-bot.
+
+### Step 6 — Data Normalization
+
+Data dari setiap platform memiliki struktur berbeda.
+
+Karena itu, sistem harus mengubah data ke struktur internal yang seragam.
+
+Contoh struktur:
+
+- Platform.
+- Username.
+- Profile Name.
+- Followers.
+- Following.
+- Total Posts.
+- Post ID.
+- Post URL.
+- Published Date.
+- Likes.
+- Comments.
+- Shares.
+- Views.
+- Data Source.
+- Retrieved At.
+
+Field yang tidak tersedia harus bernilai null atau unavailable, bukan diisi angka buatan.
+
+### Step 7 — Formula Engine
+
+Sistem menghitung:
+
+- Engagement Rate.
+- Average Likes.
+- Average Comments.
+- Average Views.
+- Average Shares.
+- Total Engagement.
+- Growth Metrics jika ada snapshot historis.
+- Quality Score.
+
+Setiap hasil perhitungan harus memiliki formula dan data sumber yang dapat dilacak.
+
+### Step 8 — Valuation Engine
+
+Sistem menggunakan hasil analisis untuk menghasilkan:
+
+- Estimated Endorsement Rate.
+- Estimated Content Value.
+- Estimated YouTube Ad Revenue.
+- Creator Payout Calculation.
+
+Parameter valuasi disimpan sebagai konfigurasi backend.
+
+Parameter tidak boleh tersebar sebagai angka hardcoded di frontend.
+
+### Step 9 — Audience Insights Processing
+
+Sistem memeriksa apakah data audiens tersedia.
+
+Jika tersedia dan memiliki sumber yang sah, data diproses dan ditampilkan.
+
+Jika tidak tersedia, tampilkan status unavailable.
+
+### Step 10 — Result Dashboard
+
+Sistem menampilkan empat modul utama:
+
+1. Account Overview & Quality Score.
+2. Engagement Metrics.
+3. Valuation & Earnings.
+4. Audience Insights.
+
+Setiap modul memiliki indikator data:
+
+- Available.
+- Estimated.
+- User Provided.
+- Unavailable.
+- Stale.
+
+### Step 11 — Save Analysis
+
+Hasil analisis disimpan ke database.
+
+Informasi yang disimpan:
+
+- Profile reference.
+- Analysis timestamp.
+- Raw data reference.
+- Calculated metrics.
+- Valuation result.
+- Data source.
+- Data freshness.
+- Formula/model version.
+
+### Step 12 — Export Report
+
+User dapat mengunduh hasil analisis dalam format:
+
+- PDF.
+- Excel.
+
+Isi laporan:
+
+- Profile Overview.
+- Quality Score.
+- Engagement Metrics.
+- Growth Information.
+- Estimated Rate Card.
+- Estimated Earnings.
+- Audience Insights jika tersedia.
+- Methodology.
+- Data Sources.
+- Analysis Timestamp.
+- Limitations.
+
+---
+
+# 6. Data Collection Architecture
+
+## 6.1. Architecture Principles
+
+Pengumpulan data harus efisien dan tidak melakukan scraping berulang tanpa kebutuhan.
+
+Prinsip:
+
+- Database-first.
+- Cache-first.
+- Provider abstraction.
+- Scheduled refresh.
+- Request deduplication.
+- Usage monitoring.
+- Budget guard.
+- Error handling.
+
+## 6.2. Recommended Data Pipeline
+
+User Request  
+→ Search Validation  
+→ Cache Check  
+→ Database Check  
+→ Data Provider  
+→ Raw Data Storage  
+→ Normalization  
+→ Formula Engine  
+→ Valuation Engine  
+→ Result Storage  
+→ Dashboard.
+
+## 6.3. Provider Abstraction
+
+Jangan menghubungkan frontend langsung dengan Apify.
+
+Buat service layer agar provider dapat diganti tanpa mengubah keseluruhan aplikasi.
+
+Contoh:
+
+- YouTubeProvider.
+- InstagramProvider.
+- TikTokProvider.
+- ApifyProvider.
+- ManualImportProvider.
+
+Masing-masing provider memiliki kontrak internal yang sama untuk pengembalian data.
+
+## 6.4. Apify Usage Optimization
+
+Apabila Apify digunakan, sistem harus memiliki pengelolaan penggunaan credits.
+
+Ketentuan:
+
+1. Jangan menjalankan Actor setiap kali dashboard dibuka.
+2. Periksa cache sebelum menjalankan Actor.
+3. Gunakan hasil pengambilan sebelumnya apabila masih relevan.
+4. Hindari pengambilan akun yang sama secara bersamaan.
+5. Batasi jumlah postingan yang diambil sesuai kebutuhan analisis.
+6. Simpan hasil Actor di database.
+7. Gunakan scheduler untuk pembaruan.
+8. Catat estimasi dan penggunaan aktual.
+9. Sediakan batas penggunaan internal.
+10. Hentikan pekerjaan otomatis apabila anggaran operasional mencapai batas yang ditentukan.
+
+### Internal Budget Guard
+
+| Usage Level | System Behavior |
+|---|---|
+| 0–49% | Operasional normal |
+| 50–74% | Kurangi pekerjaan nonprioritas |
+| 75–89% | Prioritaskan pembaruan penting |
+| 90–99% | Hentikan scraping otomatis non-esensial |
+| 100% atau budget exhausted | Gunakan data tersimpan sampai kuota tersedia kembali |
+
+Angka tersebut adalah kebijakan internal yang dapat dikonfigurasi, bukan batas resmi Apify.
+
+---
+
+# 7. Data Freshness & Caching
+
+Setiap jenis data memiliki kebijakan pembaruan yang berbeda.
+
+Nilai berikut adalah konfigurasi awal yang dapat disesuaikan.
+
+| Data | Suggested Freshness |
+|---|---|
+| Profile Metadata | 7 hari |
+| Followers Count | 24–72 jam |
+| Content List | 24–48 jam |
+| Post Metrics | 48–72 jam |
+| Historical Snapshots | Berdasarkan jadwal pengambilan |
+| Audience Demographics | Sesuai ketersediaan sumber |
+
+Sistem harus menyimpan:
+
+- Last fetched.
+- Last updated.
+- Provider source.
+- Data freshness status.
+
+Data lama tetap dapat ditampilkan, tetapi harus diberi label stale.
+
+---
+
+# 8. Functional Requirements
+
+| ID | Requirement | Priority |
 |---|---|---|
-| Upload-Post | Unified publishing and analytics APIs; advertises a free tier | Current free-plan limits, supported analytics, ownership/OAuth requirements, credits and data-retention terms |
-| PostPeer | Unified social publishing/analytics API; advertises a free tier | Free credits, API access, platform coverage, analytics support and commercial-use terms |
-| Rizamo | Unified social API; advertises a free option | Account limits, analytics coverage, rate limits, and data rights |
-| Ayrshare | Unified social publishing/analytics API | Verify current trial/free access; may be paid for production use |
-| Phyllo | Creator account data/connectivity for approved use cases | Pricing, partner requirements, platform access and exact metric coverage |
-
-Use a provider only if its documented API returns the exact metrics ProfPulse needs and its terms allow ProfPulse's intended product, including analytics, benchmarking, and any creator discovery features.
-
-## 7.3 Practical Free MVP Data Strategy
-
-Recommended implementation order:
-1. **YouTube Data API v3** for public channel/video metadata and counts; use YouTube Analytics OAuth for a creator's private channel analytics.
-2. **Instagram Graph API** for connected Professional accounts only.
-3. **Facebook Page Insights** for connected Pages.
-4. **Bluesky public API** for public metrics where suitable.
-5. **TikTok / LinkedIn / Pinterest / Threads** only after checking current product access and approval requirements.
-6. **CSV/XLSX import** as universal fallback for any platform.
-7. **Demo dataset** to test UI and formulas before API approvals.
-8. **Optional unified provider** to reduce integration effort, after checking free-plan restrictions.
-
-Do not build the core product around scraping logged-in websites, bypassing rate limits, or collecting private metrics from accounts that have not authorized access.
-
----
-
-# 8. Canonical Data Model (High Level)
-
-Entities:
-- Workspace
-- WorkspaceMember
-- SocialProfile
-- PlatformConnection
-- OAuthCredential (encrypted)
-- ProfileSnapshot
-- Post
-- PostMetricSnapshot
-- MetricDefinition
-- EngagementCalculation
-- Campaign
-- CampaignProfile
-- CampaignDeliverable
-- CampaignPost
-- Report
-- ImportJob
-- SyncJob
-- AuditEvent
-- AlertRule
-- AlertEvent
-
-Metric record should include:
-- profile_id / post_id
-- platform
-- metric_key
-- metric_value
-- metric_unit
-- date_range_start / date_range_end (when applicable)
-- collected_at
-- source_type (official_api, third_party_api, public_data, user_import, demo)
-- source_provider
-- API version / schema version if known
-- access_scope (owner_authorized, page_authorized, public, imported)
-- quality / coverage status
-- is_estimated
-- notes
-
-## Data integrity rules
-- Store source and collection timestamp for every metric.
-- Keep historical snapshots instead of overwriting all values.
-- Distinguish zero from null/missing/unsupported.
-- Store platform-native metric names and normalized aliases.
-- Track formula version for calculated ER/score values.
-- Do not compare incompatible metrics without a visible warning.
-- Protect access tokens using encryption and least privilege.
-- Provide disconnect, revoke, delete, and export flows.
+| FR-001 | User dapat login ke aplikasi | High |
+| FR-002 | User dapat memilih platform | High |
+| FR-003 | User dapat mencari kreator berdasarkan username | High |
+| FR-004 | Sistem memvalidasi username | High |
+| FR-005 | Sistem mengambil profile information | High |
+| FR-006 | Sistem menyimpan hasil pengumpulan data | High |
+| FR-007 | Sistem menghitung engagement rate | High |
+| FR-008 | Sistem menghitung rata-rata performa konten | High |
+| FR-009 | Sistem menghasilkan Account Quality Score | High |
+| FR-010 | Sistem menghitung estimated endorsement rate | High |
+| FR-011 | Sistem memperkirakan YouTube Ad Revenue jika data tersedia | Medium |
+| FR-012 | Sistem mencatat Creator Payout | Medium |
+| FR-013 | Sistem menampilkan Audience Insights jika tersedia | Medium |
+| FR-014 | Sistem menampilkan Growth Chart berdasarkan snapshot | Medium |
+| FR-015 | User dapat menyimpan riwayat analisis | High |
+| FR-016 | User dapat membandingkan profil kreator | Medium |
+| FR-017 | User dapat mengekspor PDF | Medium |
+| FR-018 | User dapat mengekspor Excel | Medium |
+| FR-019 | Administrator dapat mengelola API configuration | High |
+| FR-020 | Administrator dapat memonitor penggunaan provider | High |
+| FR-021 | Sistem memiliki cache dan deduplication | High |
+| FR-022 | Sistem memiliki error logging | High |
+| FR-023 | Sistem memiliki configurable budget guard | High |
+| FR-024 | Sistem tidak memiliki subscription atau membership billing | High |
 
 ---
 
-# 9. Suggested MVP / Roadmap
+# 9. Non-Functional Requirements
 
-## MVP
-- Workspace and profile registry
-- Manual profile entry
-- CSV/XLSX import with template and validation
-- Engagement calculator (ER by followers and ER by reach/views if provided)
-- Post table and top-post ranking
-- Dashboard charts
-- Profile comparison with compatibility warnings
-- Historical snapshots
-- Report/export
-- Demo data
-- Data source/freshness labels
-- Basic auth and roles
+## 9.1. Performance
 
-## V1
-- YouTube Data API integration
-- Instagram Professional account connection
-- Facebook Page Insights connection
-- Scheduled refresh
-- Alerts
-- Campaign workspace
-- OAuth/token management
-- Better platform-specific metric mappings
+- Dashboard harus responsif.
+- Hasil analisis tersimpan harus dapat dibuka tanpa melakukan scraping ulang.
+- Proses pengambilan data harus berjalan secara asynchronous apabila membutuhkan waktu.
+- User dapat melihat status proses analisis.
+- Sistem harus mencegah request duplikat untuk akun dan pekerjaan yang sama.
 
-## V2
-- Additional approved integrations
-- Audience insights
-- Configurable ProfPulse Score
-- AI summaries with citations to in-app metrics
-- Client-facing report links
-- Agency workspaces and advanced permissions
+## 9.2. Security
 
-## V3
-- Compliant creator discovery dataset
-- Lookalike suggestions
-- Campaign ROI reporting
-- More automation and integrations
-- Benchmark sets by niche/platform/content format where sufficient data exists
+- API credentials hanya disimpan di backend.
+- Password disimpan menggunakan hashing yang aman.
+- Endpoint memiliki authentication dan authorization.
+- Database memiliki kontrol akses.
+- Penggunaan API tercatat.
+- User tidak dapat mengakses data yang bukan haknya.
+- Sensitive configuration tidak boleh dikirim ke frontend.
+
+## 9.3. Reliability
+
+- Sistem harus menangani kegagalan provider.
+- Sistem tidak boleh menghasilkan data palsu ketika provider gagal.
+- Data lama dapat digunakan jika tersedia dengan label freshness yang sesuai.
+- Proses background job harus memiliki retry policy yang terbatas.
+- Semua error penting tercatat.
+
+## 9.4. Scalability
+
+Arsitektur harus memungkinkan penambahan platform dan provider baru tanpa merombak keseluruhan sistem.
 
 ---
 
-# 10. Acceptance Criteria
+# 10. Recommended Technology Stack
 
-- User can add a profile without connecting an API.
-- User can import metrics from a documented CSV/XLSX template.
-- User can calculate ER and see exact numerator, denominator, formula, and included metrics.
-- Missing/zero denominator never produces Infinity or NaN.
-- Dashboard clearly labels platform, date range, source, and data freshness.
-- User can see why a metric is unavailable.
-- User can compare profiles only with warnings when definitions/coverage differ.
-- Historical chart uses dated snapshots and doesn't invent prior history.
-- Post ranking can be filtered and exported.
-- Campaign totals and cost metrics handle missing/zero values safely.
-- API errors do not erase previously valid metrics.
-- OAuth token can be revoked/disconnected and is not exposed in client-side logs.
-- Reports disclose imported, estimated, third-party, and official API data distinctly.
-- Internal ProfPulse Score is explainable and not represented as platform-certified.
-- API integrations comply with provider terms, scopes, quota, and review requirements.
+Stack berikut merupakan rekomendasi awal, bukan kewajiban apabila client sudah memiliki ketentuan teknologi sendiri.
+
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js / React |
+| Styling | Tailwind CSS |
+| Backend | Python FastAPI |
+| Data Processing | Python |
+| Database | PostgreSQL |
+| ORM | SQLAlchemy |
+| Cache | Redis |
+| Background Jobs | Celery |
+| Scheduler | Celery Beat |
+| Data Provider | Official APIs / Authorized Providers / Apify |
+| Charts | Recharts |
+| Export PDF | Report generation service |
+| Export Excel | Pandas / OpenPyXL |
+| Testing | Pytest |
+| Deployment | VPS / Cloud Server sesuai infrastruktur client |
+
+## 10.1. Architecture Separation
+
+Frontend bertanggung jawab untuk:
+
+- Dashboard.
+- Search interface.
+- Data visualization.
+- Analysis history.
+- Export interface.
+
+Backend bertanggung jawab untuk:
+
+- Authentication.
+- Provider integration.
+- Data collection.
+- Data normalization.
+- Formula calculations.
+- Valuation calculations.
+- Data persistence.
+- Background jobs.
+- Usage monitoring.
+
+Database bertanggung jawab untuk menyimpan:
+
+- User records.
+- Creator profiles.
+- Content records.
+- Analysis history.
+- Metrics.
+- Valuation results.
+- Provider logs.
+- Usage records.
 
 ---
 
-# 11. Risks & Verification Checklist Before Development
+# 11. Database Design
 
-- Verify current API permissions, app review and account eligibility for each platform.
-- Confirm whether metrics can be retrieved for the user's own profile, other public profiles, or only Pages/Professional accounts.
-- Verify exact current metric names and deprecations.
-- Confirm free-plan limits and commercial-use terms of third-party providers.
-- Confirm data retention, storage, and deletion obligations.
-- Confirm if benchmarking, creator discovery, ranking, or agency client use is allowed under each API/provider's terms.
-- Keep API integrations modular so platform policy changes don't break the entire application.
-- Never advertise “all social profiles can be analyzed fully for free” unless the product can actually guarantee it.
+Struktur awal database yang direkomendasikan.
+
+## 11.1. users
+
+| Field | Type | Description |
+|---|---|---|
+| id | UUID | Primary key |
+| name | VARCHAR | User name |
+| email | VARCHAR | Login email |
+| password_hash | TEXT | Hashed password |
+| role | VARCHAR | Admin / User |
+| created_at | TIMESTAMP | Creation date |
+
+## 11.2. platforms
+
+| Field | Type | Description |
+|---|---|---|
+| id | UUID | Primary key |
+| name | VARCHAR | Platform name |
+| is_active | BOOLEAN | Availability |
+
+## 11.3. creator_profiles
+
+| Field | Type | Description |
+|---|---|---|
+| id | UUID | Primary key |
+| platform_id | UUID | Platform reference |
+| username | VARCHAR | Creator username |
+| display_name | VARCHAR | Display name |
+| profile_image | TEXT | Image reference |
+| biography | TEXT | Bio |
+| category | VARCHAR | Content niche |
+| followers | BIGINT | Follower count |
+| following | BIGINT | Following count |
+| total_posts | BIGINT | Total posts |
+| profile_url | TEXT | Profile URL |
+| last_fetched_at | TIMESTAMP | Last retrieval |
+
+Unique constraint: platform_id + normalized username.
+
+## 11.4. creator_contents
+
+| Field | Type | Description |
+|---|---|---|
+| id | UUID | Primary key |
+| creator_id | UUID | Creator reference |
+| external_content_id | VARCHAR | Provider content ID |
+| content_url | TEXT | Content URL |
+| content_type | VARCHAR | Post / Reel / Video |
+| published_at | TIMESTAMP | Publication date |
+| likes | BIGINT | Likes |
+| comments | BIGINT | Comments |
+| shares | BIGINT | Shares |
+| views | BIGINT | Views |
+| retrieved_at | TIMESTAMP | Retrieval date |
+
+## 11.5. creator_snapshots
+
+| Field | Type | Description |
+|---|---|---|
+| id | UUID | Primary key |
+| creator_id | UUID | Creator reference |
+| followers | BIGINT | Follower snapshot |
+| following | BIGINT | Following snapshot |
+| total_posts | BIGINT | Post count |
+| recorded_at | TIMESTAMP | Snapshot date |
+
+## 11.6. creator_analyses
+
+| Field | Type | Description |
+|---|---|---|
+| id | UUID | Primary key |
+| creator_id | UUID | Creator reference |
+| requested_by | UUID | User reference |
+| analysis_period | VARCHAR | 7 / 30 / 90 days |
+| quality_score | DECIMAL | Quality score |
+| confidence_level | VARCHAR | Confidence |
+| average_likes | DECIMAL | Average likes |
+| average_comments | DECIMAL | Average comments |
+| average_views | DECIMAL | Average views |
+| engagement_rate | DECIMAL | ER |
+| data_status | VARCHAR | Data availability |
+| analyzed_at | TIMESTAMP | Analysis date |
+
+## 11.7. creator_valuations
+
+| Field | Type | Description |
+|---|---|---|
+| id | UUID | Primary key |
+| analysis_id | UUID | Analysis reference |
+| content_format | VARCHAR | Format |
+| minimum_rate | DECIMAL | Estimated minimum |
+| average_rate | DECIMAL | Estimated average |
+| maximum_rate | DECIMAL | Estimated maximum |
+| currency | VARCHAR | Currency |
+| methodology_version | VARCHAR | Model version |
+| assumptions | JSONB | Calculation assumptions |
+| confidence_level | VARCHAR | Confidence |
+
+## 11.8. audience_insights
+
+| Field | Type | Description |
+|---|---|---|
+| id | UUID | Primary key |
+| creator_id | UUID | Creator reference |
+| source | VARCHAR | Data source |
+| demographic_type | VARCHAR | Gender / Age / Country / City |
+| demographic_value | VARCHAR | Segment |
+| percentage | DECIMAL | Percentage |
+| retrieved_at | TIMESTAMP | Retrieval date |
+
+## 11.9. payout_records
+
+| Field | Type | Description |
+|---|---|---|
+| id | UUID | Primary key |
+| creator_id | UUID | Creator reference |
+| campaign_name | VARCHAR | Campaign |
+| eligible_views | BIGINT | Eligible views |
+| rate_per_1000 | DECIMAL | Payout rate |
+| calculated_amount | DECIMAL | Calculated payout |
+| status | VARCHAR | Payment record status |
+| created_at | TIMESTAMP | Creation date |
+
+## 11.10. provider_usage_logs
+
+| Field | Type | Description |
+|---|---|---|
+| id | UUID | Primary key |
+| provider_name | VARCHAR | Provider |
+| actor_name | VARCHAR | Actor / service |
+| request_type | VARCHAR | Operation |
+| estimated_usage | DECIMAL | Estimated usage |
+| actual_usage | DECIMAL | Actual usage |
+| status | VARCHAR | Success / Failed |
+| created_at | TIMESTAMP | Usage timestamp |
+
+## 11.11. provider_configurations
+
+| Field | Type | Description |
+|---|---|---|
+| id | UUID | Primary key |
+| provider_name | VARCHAR | Provider |
+| is_enabled | BOOLEAN | Active status |
+| configuration | JSONB | Non-secret configuration |
+| credential_reference | TEXT | Secure secret reference |
+| updated_at | TIMESTAMP | Update date |
+
+API secrets must be stored in a secure secret manager or protected server-side configuration, not exposed through ordinary frontend-readable records.
 
 ---
 
-# 12. Official / Reference Links
+# 12. API Contract
 
-- Meta Insights overview: https://developers.facebook.com/docs/insights/overview
-- Meta Insights API reference: https://developers.facebook.com/docs/insights/references/
-- Instagram Platform: https://developers.facebook.com/docs/instagram-platform/
-- Threads API: https://developers.facebook.com/docs/threads/
-- YouTube Data API: https://developers.google.com/youtube/v3
-- YouTube Analytics API: https://developers.google.com/youtube/analytics
-- TikTok Developers: https://developers.tiktok.com/
-- TikTok Business API: https://business-api.tiktok.com/portal/docs/
-- LinkedIn Developers: https://learn.microsoft.com/en-us/linkedin/
-- Pinterest Developers: https://developers.pinterest.com/
-- Bluesky API docs: https://docs.bsky.app/
-- X Developer docs: https://developer.x.com/en/docs
-- Upload-Post: https://www.upload-post.com/social-media-analytics-api/
-- PostPeer: https://www.postpeer.dev/social-media-analytics-api
-- Rizamo: https://rizamo.com/guides/social-media-analytics-api/
+Contoh endpoint backend yang direkomendasikan.
+
+## Authentication
+
+- POST `/api/auth/login`
+- POST `/api/auth/logout`
+- GET `/api/auth/me`
+
+## Creator Search
+
+- POST `/api/creators/search`
+- GET `/api/creators/{id}`
+- GET `/api/creators/{id}/contents`
+
+## Analysis
+
+- POST `/api/analyses`
+- GET `/api/analyses/{id}`
+- GET `/api/creators/{id}/analyses`
+
+## Metrics
+
+- GET `/api/creators/{id}/metrics`
+- GET `/api/creators/{id}/growth`
+
+## Valuation
+
+- GET `/api/creators/{id}/valuation`
+- POST `/api/creators/{id}/payouts`
+- GET `/api/creators/{id}/payouts`
+
+## Audience
+
+- GET `/api/creators/{id}/audience`
+
+## Export
+
+- GET `/api/analyses/{id}/export/pdf`
+- GET `/api/analyses/{id}/export/excel`
+
+## Administrator
+
+- GET `/api/admin/provider-usage`
+- GET `/api/admin/provider-configurations`
+- PATCH `/api/admin/provider-configurations/{id}`
+- GET `/api/admin/jobs`
+- GET `/api/admin/system-health`
+
+Semua endpoint harus memiliki validasi input, authorization, error handling, dan dokumentasi response.
 
 ---
 
-## Product Definition
+# 13. UI/UX Requirements
 
-**ProfPulse is a profile intelligence and engagement analytics platform that combines official authorized insights, available public metrics, user-imported records, and transparent calculations to help users measure profile engagement, compare performance, monitor growth, and report campaign outcomes.**
+## 13.1. Main Navigation
 
-It must never promise complete free analytics for every public profile. API coverage depends on platform, account type, authorization, approval, quotas, and current terms.
+Navigasi utama:
+
+1. Dashboard.
+2. Creator Search.
+3. Analysis History.
+4. Creator Comparison.
+5. Settings.
+
+Menu administrator:
+
+1. Provider Configuration.
+2. Usage Monitoring.
+3. Background Jobs.
+4. User Management.
+5. System Logs.
+
+## 13.2. Dashboard
+
+Komponen:
+
+- Search Creator.
+- Recently Analyzed.
+- Supported Platforms.
+- Analysis Summary.
+- Recent Activity.
+
+## 13.3. Creator Analysis Page
+
+Struktur halaman:
+
+**Header**
+- Profile picture.
+- Username.
+- Platform.
+- Followers.
+- Category.
+- Analysis date.
+
+**Section 1: Account Overview**
+- Profile information.
+- Quality Score.
+- Score explanation.
+
+**Section 2: Engagement**
+- Engagement Rate.
+- Average Likes.
+- Average Comments.
+- Average Views.
+- Growth Chart.
+
+**Section 3: Valuation**
+- Estimated Rate Card.
+- Estimated Ad Revenue.
+- Creator Payout Records.
+
+**Section 4: Audience Insights**
+- Gender.
+- Age.
+- Country.
+- City.
+
+**Footer**
+- Data sources.
+- Last updated.
+- Confidence level.
+- Methodology.
+- Limitations.
+
+## 13.4. UI States
+
+Setiap halaman harus memiliki:
+
+- Loading state.
+- Empty state.
+- Error state.
+- Data unavailable state.
+- Stale data state.
+- Success state.
+
+Jangan menampilkan grafik kosong seolah-olah memiliki data.
+
+---
+
+# 14. Creator Comparison
+
+Fitur ini memungkinkan pengguna membandingkan beberapa kreator dalam satu tampilan.
+
+Perbandingan meliputi:
+
+- Followers.
+- Engagement Rate.
+- Average Views.
+- Average Likes.
+- Average Comments.
+- Quality Score.
+- Estimated Rate Card.
+
+Ketentuan:
+
+- Perbandingan harus menggunakan periode analisis yang sama.
+- Perbedaan platform harus diberi label.
+- Perbedaan ketersediaan data harus ditampilkan.
+- Data estimasi harus dibedakan dari data aktual.
+
+---
+
+# 15. Data Integrity & Calculation Rules
+
+## 15.1. General Rules
+
+- Jangan mengisi field kosong dengan nilai buatan.
+- Jangan menganggap unavailable sama dengan nol.
+- Jangan menggunakan followers terbaru untuk menghitung ER konten lama tanpa mendokumentasikan metode yang digunakan.
+- Jangan mencampur data dari periode berbeda tanpa label.
+- Simpan sumber data setiap hasil analisis.
+- Simpan versi formula yang digunakan.
+- Simpan waktu pengambilan data.
+
+## 15.2. Missing Data
+
+Jika jumlah views tidak tersedia, sistem tidak boleh menghitung ER by Views.
+
+Jika jumlah shares tidak tersedia, sistem tetap boleh menghitung ER menggunakan likes dan comments dengan formula yang sesuai.
+
+Jika historical snapshots tidak tersedia, growth chart harus menampilkan bahwa data historis belum mencukupi.
+
+## 15.3. Confidence Levels
+
+Setiap analisis dapat menggunakan tingkat kepercayaan:
+
+- High.
+- Medium.
+- Low.
+- Insufficient Data.
+
+Confidence ditentukan oleh kelengkapan, kebaruan, dan kualitas sumber data, bukan sekadar besarnya nilai engagement.
+
+---
+
+# 16. Acceptance Criteria
+
+Produk dianggap memenuhi kebutuhan utama apabila:
+
+1. User dapat login.
+2. User dapat memilih platform.
+3. User dapat memasukkan username kreator.
+4. Sistem dapat memvalidasi akun.
+5. Sistem dapat mengambil data dari provider yang sudah dikonfigurasi.
+6. Sistem dapat menyimpan hasil pengambilan data.
+7. Sistem dapat menampilkan Account Overview.
+8. Sistem dapat menghitung Engagement Metrics dengan formula yang benar.
+9. Sistem dapat menampilkan Quality Score beserta penjelasannya.
+10. Sistem dapat menghitung estimasi endorsement.
+11. Sistem dapat menghitung estimasi YouTube revenue jika data pendukung tersedia.
+12. Sistem dapat mencatat payout berdasarkan aturan yang dimasukkan pengguna.
+13. Sistem dapat menampilkan Audience Insights apabila sumber sah tersedia.
+14. Sistem dapat menyimpan riwayat analisis.
+15. Sistem dapat membandingkan kreator.
+16. Sistem dapat mengekspor PDF dan Excel.
+17. Sistem tidak menjalankan scraping berulang tanpa kebutuhan.
+18. Sistem memiliki monitoring penggunaan provider.
+19. Sistem tidak menampilkan estimasi sebagai pendapatan aktual.
+20. Sistem tidak memiliki membership atau subscription billing.
+
+---
+
+# 17. Development Phases
+
+## Phase 1 — Foundation
+
+- Project setup.
+- Authentication.
+- Database setup.
+- Dashboard layout.
+- Platform architecture.
+- Provider abstraction.
+
+**Output:** Fondasi aplikasi siap dikembangkan.
+
+## Phase 2 — Data Collection
+
+- Creator search.
+- Username validation.
+- Provider integration.
+- Data normalization.
+- Database persistence.
+- Cache system.
+- Usage logging.
+
+**Output:** Sistem dapat mengumpulkan dan menyimpan data kreator.
+
+## Phase 3 — Analytics Engine
+
+- Engagement calculation.
+- Average metrics.
+- Growth snapshots.
+- Quality Score.
+- Analysis history.
+
+**Output:** Sistem dapat menganalisis performa akun.
+
+## Phase 4 — Valuation Engine
+
+- Rate card model.
+- Platform-specific valuation.
+- YouTube revenue estimation.
+- Payout calculation.
+- Assumption configuration.
+
+**Output:** Sistem dapat menghasilkan estimasi nilai komersial kreator.
+
+## Phase 5 — Audience Insights
+
+- Authorized demographic data integration.
+- Audience visualization.
+- Data source labels.
+- Missing-data handling.
+
+**Output:** Sistem dapat menyajikan informasi audiens jika data tersedia.
+
+## Phase 6 — Reporting & Comparison
+
+- Creator comparison.
+- PDF export.
+- Excel export.
+- Report methodology.
+- Analysis history refinement.
+
+**Output:** Sistem dapat digunakan untuk analisis dan pelaporan.
+
+## Phase 7 — Optimization & Deployment
+
+- Performance testing.
+- Security testing.
+- API usage optimization.
+- Budget guard.
+- Error monitoring.
+- Deployment.
+- Documentation.
+
+**Output:** ProfPulse siap diserahkan dan digunakan oleh client.
+
+---
+
+# 18. Out of Scope
+
+Fitur berikut tidak termasuk dalam ruang lingkup versi ini:
+
+- Social media content scheduler.
+- Auto-posting.
+- Social media inbox management.
+- Comment reply automation.
+- Influencer marketplace.
+- Campaign marketplace.
+- Membership system.
+- Subscription management.
+- Recurring billing.
+- Paid user tiers.
+- Automated endorsement payments.
+- Guaranteed fake follower detection.
+- Guaranteed actual creator income detection.
+
+Fitur baru di luar ruang lingkup harus melalui persetujuan perubahan kebutuhan produk.
+
+---
+
+# 19. Final Product Definition
+
+ProfPulse adalah aplikasi Creator Analytics & Valuation yang mengubah data akun media sosial menjadi informasi terukur untuk kebutuhan evaluasi kreator dan pengambilan keputusan bisnis.
+
+Pengguna memasukkan username kreator, kemudian sistem memproses data yang tersedia melalui provider yang telah dikonfigurasi.
+
+Hasil analisis disajikan dalam empat modul utama:
+
+1. **Account Overview & Quality Score** — memahami profil dan indikator kualitas akun.
+2. **Engagement Metrics** — mengukur performa dan interaksi konten.
+3. **Valuation & Earnings** — memperkirakan nilai endorsement, potensi pendapatan, dan mencatat payout.
+4. **Audience Insights** — memahami demografi audiens apabila data yang sah tersedia.
+
+ProfPulse dikembangkan sebagai produk yang dijual secara **one-time purchase**, tanpa membership, subscription, atau recurring billing.
+
+Fokus keberhasilan produk adalah menghasilkan analisis kreator yang efisien, transparan, dapat ditelusuri, dan berguna untuk mendukung keputusan bisnis client.
+
+---
+
+**END OF DOCUMENT**

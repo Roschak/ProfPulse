@@ -1,26 +1,27 @@
-/* ProfPulse Accessible SPA Client */
+/* ProfPulse v2.0 — Search-First Creator Analytics & Valuation UI */
 const state = {
   user: null,
-  workspaces: [],
-  workspaceId: null,
-  dataset: 'demo',
+  platforms: [],
   view: 'dashboard',
-  profiles: [],
+  currentResult: null,
+  periodDays: 30,
 };
 
-const $ = (sel) => document.querySelector(sel);
+const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmtNum = (v) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? 'N/A' : Number(v).toLocaleString('id-ID'));
-const fmtPct = (ratio) => (ratio === null || ratio === undefined || !Number.isFinite(Number(ratio)) ? 'N/A' : `${(Number(ratio) * 100).toFixed(2)}%`);
-const statusBadge = (st) => {
-  if (!st || st === 'value' || st === 'fresh' || st === 'compatible' || st === 'validated' || st === 'high') {
-    return `<span class="badge badge-ok">${esc(st || 'value')}</span>`;
-  }
-  if (st === 'partial' || st === 'needs_attention' || st === 'warning' || st === 'medium' || st === 'review_recommended') {
-    return `<span class="badge badge-warn">${esc(st)}</span>`;
-  }
-  return `<span class="badge badge-err">${esc(st)}</span>`;
-};
+const fmtNum = (v) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? 'N/A' : Math.round(Number(v)).toLocaleString('id-ID'));
+const fmtPct = (v) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? 'N/A' : `${Number(v).toFixed(2)}%`);
+const fmtRp = (v) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? 'N/A' : `Rp ${Math.round(Number(v)).toLocaleString('id-ID')}`);
+
+function badge(label, tone = 'info') {
+  return `<span class="badge badge-${tone}">${esc(label)}</span>`;
+}
+function statusBadge(st) {
+  if (['available', 'high', 'success', 'paid', 'approved', 'normal'].includes(st)) return badge(st, 'ok');
+  if (['estimated', 'medium', 'stale', 'pending', 'calculated', 'moderate', 'user_provided'].includes(st)) return badge(st, 'warn');
+  if (['unavailable', 'low', 'failed', 'rejected', 'critical', 'exhausted', 'insufficient_data'].includes(st)) return badge(st, 'err');
+  return badge(st || '-', 'info');
+}
 
 function toast(msg) {
   const el = $('#toast');
@@ -38,551 +39,578 @@ async function api(url, opts = {}) {
   });
   const ct = res.headers.get('content-type') || '';
   if (!res.ok) {
-    const errBody = ct.includes('json') ? await res.json().catch(() => ({})) : {};
-    throw new Error(errBody?.error?.message || `HTTP ${res.status}`);
+    const body = ct.includes('json') ? await res.json().catch(() => ({})) : {};
+    throw new Error(body.error || `HTTP ${res.status}`);
   }
   return ct.includes('json') ? res.json() : res.text();
 }
 
-function wsPath(sub) {
-  return `/api/workspaces/${encodeURIComponent(state.workspaceId)}${sub}`;
-}
-
-function renderBanner() {
-  const b = $('#dataset-banner');
-  if (state.dataset === 'demo') {
-    b.textContent = 'DATASET DEMO AKTIF — Data sintetis ini terisolasi dan tidak pernah dicampur dengan data nyata.';
-    b.classList.remove('hidden');
-  } else {
-    b.classList.add('hidden');
+// Inline SVG Charts (zero external dependencies)
+function renderGrowthLineSvg(points) {
+  if (!points || points.length < 2) {
+    return '<div class="alert alert-info">Data historis belum mencukupi untuk membuat grafik pertumbuhan (minimal 2 snapshot tersimpan).</div>';
   }
+  const vals = points.map((p) => Number(p.followers || 0));
+  const minV = Math.min(...vals);
+  const maxV = Math.max(...vals);
+  const range = Math.max(1, maxV - minV);
+  const w = 640; const h = 210; const padX = 48; const padY = 24;
+  const xFor = (i) => padX + (i / (points.length - 1)) * (w - padX * 2);
+  const yFor = (v) => h - padY - ((v - minV) / range) * (h - padY * 2);
+  const pathD = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xFor(i).toFixed(1)} ${yFor(p.followers).toFixed(1)}`).join(' ');
+  const areaD = `${pathD} L ${xFor(points.length - 1).toFixed(1)} ${h - padY} L ${xFor(0).toFixed(1)} ${h - padY} Z`;
+
+  return `
+    <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Grafik pertumbuhan followers" style="width:100%;height:auto;max-height:240px;">
+      <defs>
+        <linearGradient id="ppGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#2563eb" stop-opacity="0.22" />
+          <stop offset="100%" stop-color="#2563eb" stop-opacity="0.01" />
+        </linearGradient>
+      </defs>
+      <line x1="${padX}" y1="${padY}" x2="${w - padX}" y2="${padY}" stroke="#e2e8f0" stroke-dasharray="4" />
+      <line x1="${padX}" y1="${h - padY}" x2="${w - padX}" y2="${h - padY}" stroke="#cbd5e1" />
+      <path d="${areaD}" fill="url(#ppGrad)" />
+      <path d="${pathD}" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+      ${points.map((p, i) => `
+        <circle cx="${xFor(i).toFixed(1)}" cy="${yFor(p.followers).toFixed(1)}" r="4.5" fill="#fff" stroke="#2563eb" stroke-width="2.5">
+          <title>${esc((p.recorded_at || '').slice(0, 10))}: ${fmtNum(p.followers)} followers</title>
+        </circle>
+        <text x="${xFor(i).toFixed(1)}" y="${h - 6}" text-anchor="middle" font-size="10" fill="#64748b">${esc((p.recorded_at || '').slice(5, 10))}</text>
+      `).join('')}
+      <text x="${padX - 6}" y="${padY + 4}" text-anchor="end" font-size="10" fill="#64748b">${fmtNum(maxV)}</text>
+      <text x="${padX - 6}" y="${h - padY + 4}" text-anchor="end" font-size="10" fill="#64748b">${fmtNum(minV)}</text>
+    </svg>
+  `;
 }
 
-async function bootstrap() {
+function renderScoreGaugeSvg(score) {
+  const val = score === null || score === undefined ? 0 : Math.max(0, Math.min(100, Number(score)));
+  const r = 46; const c = 2 * Math.PI * r;
+  const offset = c * (1 - val / 100);
+  const color = score === null ? '#94a3b8' : val >= 75 ? '#10b981' : val >= 60 ? '#f59e0b' : '#ef4444';
+  return `
+    <svg width="118" height="118" viewBox="0 0 118 118" role="img" aria-label="Account Quality Score ${score ?? 'N/A'}">
+      <circle cx="59" cy="59" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="11" />
+      <circle cx="59" cy="59" r="${r}" fill="none" stroke="${color}" stroke-width="11"
+              stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"
+              stroke-linecap="round" transform="rotate(-90 59 59)" />
+      <text x="59" y="57" text-anchor="middle" font-size="24" font-weight="800" fill="#0f172a">${score !== null ? score : 'N/A'}</text>
+      <text x="59" y="75" text-anchor="middle" font-size="10" fill="#64748b">/ 100</text>
+    </svg>
+  `;
+}
+
+function renderDonutSvg(items) {
+  const colors = ['#2563eb', '#06b6d4', '#8b5cf6', '#f59e0b'];
+  const total = items.reduce((s, x) => s + Number(x.percentage || 0), 0) || 1;
+  const r = 42; const c = 2 * Math.PI * r;
+  let acc = 0;
+  const slices = items.map((item, i) => {
+    const frac = Number(item.percentage || 0) / total;
+    const dash = frac * c;
+    const dashOffset = -acc * c;
+    acc += frac;
+    return `<circle cx="56" cy="56" r="${r}" fill="none" stroke="${colors[i % colors.length]}" stroke-width="18"
+            stroke-dasharray="${dash.toFixed(2)} ${c.toFixed(2)}" stroke-dashoffset="${dashOffset.toFixed(2)}"
+            transform="rotate(-90 56 56)" />`;
+  }).join('');
+  return `
+    <div class="donut-wrap">
+      <svg width="112" height="112" viewBox="0 0 112 112" role="img" aria-label="Distribusi Gender Audiens">${slices}</svg>
+      <div>
+        ${items.map((item, i) => `
+          <div class="legend-item">
+            <span class="legend-dot" style="background:${colors[i % colors.length]}"></span>
+            <span>${esc(item.label)}: <strong>${item.percentage}%</strong></span>
+          </div>`).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderBarList(items) {
+  return items.map((item) => `
+    <div class="bar-row">
+      <span>${esc(item.label)}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Number(item.percentage || 0))}%"></div></div>
+      <strong>${item.percentage}%</strong>
+    </div>`).join('');
+}
+
+function renderSearchBoxHtml() {
+  return `
+    <section class="search-hero" aria-label="Pencarian akun kreator">
+      <h2>Analisis Akun Kreator &amp; Valuasi Instan</h2>
+      <p>Pilih platform, masukkan <code>@username</code>, lalu tekan <strong>Enter</strong> untuk melihat Engagement, Quality Score, Estimasi Rate Card, Grafik Pertumbuhan, dan Audience Insights.</p>
+      <form id="global-search-form" class="search-bar">
+        <select name="platform" aria-label="Pilih platform">
+          <option value="instagram">Instagram</option>
+          <option value="tiktok">TikTok</option>
+          <option value="youtube">YouTube</option>
+        </select>
+        <input type="text" name="username" placeholder="Masukkan @namaprofil lalu tekan Enter..." required aria-label="Username kreator" />
+        <button type="submit" class="btn btn-primary">Analisis</button>
+      </form>
+      <div class="search-chips">
+        <span>Coba cepat:</span>
+        <button type="button" class="chip" data-quick-plat="instagram" data-quick-user="nina_lifestyle">@nina_lifestyle (IG)</button>
+        <button type="button" class="chip" data-quick-plat="youtube" data-quick-user="tech_nusantara">@tech_nusantara (YT)</button>
+        <button type="button" class="chip" data-quick-plat="tiktok" data-quick-user="masak_cepat_id">@masak_cepat_id (TikTok)</button>
+      </div>
+    </section>
+  `;
+}
+
+function bindSearchBox(root) {
+  const form = root.querySelector('#global-search-form');
+  if (form) {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      await runCreatorSearch(fd.get('platform'), fd.get('username'), state.periodDays);
+    });
+  }
+  root.querySelectorAll('[data-quick-user]').forEach((chip) => {
+    chip.addEventListener('click', () => runCreatorSearch(chip.dataset.quickPlat, chip.dataset.quickUser, state.periodDays));
+  });
+}
+
+async function runCreatorSearch(platform, username, periodDays = 30, forceRefresh = false) {
+  const root = $('#view-root');
+  root.innerHTML = `<div class="card">Memproses analisis <strong>${esc(platform)} / ${esc(username)}</strong>…</div>`;
   try {
-    const me = await api('/api/auth/me');
-    state.user = me.user;
-    state.workspaces = me.workspaces || [];
-    if (state.workspaces.length === 0) {
-      const created = await api('/api/workspaces', {
-        method: 'POST',
-        body: JSON.stringify({
-          name: 'Workspace Utama',
-          purpose: 'agency',
-          timezone: 'Asia/Jakarta',
-          currency: 'IDR',
-          selected_platforms: ['instagram', 'youtube', 'tiktok'],
-          consent_accepted: true,
-        }),
-      });
-      state.workspaces = [created.workspace];
-      state.workspaceId = created.workspace.id;
-      await api(wsPath('/demo/load'), { method: 'POST' });
-    } else if (!state.workspaceId) {
-      state.workspaceId = state.workspaces[0].id;
-    }
-    showApp();
-  } catch {
-    $('#auth-view').classList.remove('hidden');
-    $('#app-view').classList.add('hidden');
+    const res = await api('/api/creators/search', {
+      method: 'POST',
+      body: JSON.stringify({ platform, username, period_days: periodDays, force_refresh: forceRefresh }),
+    });
+    state.currentResult = res;
+    state.periodDays = periodDays;
+    state.view = 'result';
+    setActiveNav('search');
+    renderCreatorResult(root, res);
+    toast(res.cache_hit ? 'Data dimuat dari cache database (hemat kuota).' : 'Data baru diambil & dianalisis.');
+  } catch (err) {
+    root.innerHTML = `${renderSearchBoxHtml()}<div class="alert alert-error" role="alert">${esc(err.message)}</div>`;
+    bindSearchBox(root);
   }
 }
 
-function showApp() {
-  $('#auth-view').classList.add('hidden');
-  $('#app-view').classList.remove('hidden');
-  $('#user-badge').textContent = `${state.user.display_name} (${state.user.email})`;
-  const sel = $('#workspace-select');
-  sel.innerHTML = state.workspaces.map((w) => `<option value="${esc(w.id)}" ${w.id === state.workspaceId ? 'selected' : ''}>${esc(w.name)} (${esc(w.role)})</option>`).join('');
-  $('#dataset-select').value = state.dataset;
-  renderBanner();
-  renderView();
-}
-
-async function loadProfiles() {
-  const data = await api(wsPath(`/profiles?dataset=${state.dataset}`));
-  state.profiles = data.profiles || [];
-  return state.profiles;
+function setActiveNav(viewName) {
+  document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === viewName));
 }
 
 async function renderView() {
   const root = $('#view-root');
-  if (!state.workspaceId) return;
-  root.innerHTML = '<div class="muted">Memuat data…</div>';
+  root.innerHTML = '<div class="muted">Memuat…</div>';
   try {
     if (state.view === 'dashboard') await viewDashboard(root);
-    else if (state.view === 'profiles') await viewProfiles(root);
-    else if (state.view === 'er') await viewEr(root);
-    else if (state.view === 'posts') await viewPosts(root);
+    else if (state.view === 'search') {
+      root.innerHTML = renderSearchBoxHtml();
+      bindSearchBox(root);
+    } else if (state.view === 'result' && state.currentResult) {
+      renderCreatorResult(root, state.currentResult);
+    } else if (state.view === 'history') await viewHistory(root);
     else if (state.view === 'compare') await viewCompare(root);
-    else if (state.view === 'imports') await viewImports(root);
-    else if (state.view === 'campaigns') await viewCampaigns(root);
-    else if (state.view === 'reports') await viewReports(root);
-    else if (state.view === 'integrations') await viewIntegrations(root);
-    else if (state.view === 'alerts') await viewAlerts(root);
-    else if (state.view === 'intelligence') await viewIntelligence(root);
-    else if (state.view === 'discovery') await viewDiscovery(root);
-    else if (state.view === 'diagnostics') await viewDiagnostics(root);
+    else if (state.view === 'admin-providers') await viewAdminProviders(root);
+    else if (state.view === 'admin-usage') await viewAdminUsage(root);
+    else if (state.view === 'admin-valuation') await viewAdminValuation(root);
+    else if (state.view === 'admin-system') await viewAdminSystem(root);
+    else await viewDashboard(root);
   } catch (err) {
     root.innerHTML = `<div class="alert alert-error" role="alert">${esc(err.message)}</div>`;
   }
 }
 
 async function viewDashboard(root) {
-  const d = await api(wsPath(`/dashboard?dataset=${state.dataset}`));
+  const d = await api('/api/dashboard');
+  const bg = d.budget_guard;
   root.innerHTML = `
-    <div class="view-header">
-      <h2>Performance Dashboard</h2>
-      <div>
-        <button type="button" class="btn btn-sm" id="btn-load-demo">Muat Dataset Demo</button>
-      </div>
-    </div>
-    ${d.profile_count === 0
-      ? '<div class="empty-state">Belum ada profil pada dataset ini. Tambah profil, impor CSV, atau muat Dataset Demo.</div>'
-      : `
-      <div class="grid-kpi">
-        <div class="card"><div class="kpi-label">Profil Aktif</div><div class="kpi-value">${fmtNum(d.profile_count)}</div></div>
-        <div class="card"><div class="kpi-label">Total Followers</div><div class="kpi-value">${fmtNum(d.kpis.total_followers.sum)}</div><div class="small muted">${d.kpis.total_followers.available_count}/${d.kpis.total_followers.expected_count} tersedia</div></div>
-        <div class="card"><div class="kpi-label">Rata-rata ER Followers</div><div class="kpi-value">${fmtPct(d.kpis.average_er_followers.average)}</div><div>${statusBadge(d.kpis.average_er_followers.status)}</div></div>
-        <div class="card"><div class="kpi-label">Post Dianalisis</div><div class="kpi-value">${fmtNum(d.kpis.total_posts)}</div><div class="small muted">Views: ${fmtNum(d.kpis.total_views.sum)}</div></div>
-      </div>
-      <div class="card">
-        <h3>Ringkasan Profil</h3>
-        <div class="table-wrap"><table>
-          <thead><tr><th>Platform</th><th>Handle</th><th>Followers</th><th>Avg ER</th><th>Median ER</th><th>Coverage</th><th>Status ER</th></tr></thead>
-          <tbody>
-            ${d.profiles.map((p) => `
-              <tr>
-                <td>${esc(p.platform)}</td>
-                <td>@${esc(p.handle)}</td>
-                <td>${fmtNum(p.followers.value)} ${statusBadge(p.followers.freshness.status)}</td>
-                <td>${fmtPct(p.er_followers.value)}</td>
-                <td>${fmtPct(p.er_followers.median)}</td>
-                <td>${Math.round(p.data_coverage * 100)}%</td>
-                <td>${statusBadge(p.er_followers.status)}</td>
-              </tr>`).join('')}
-          </tbody>
-        </table></div>
-      </div>
-      <div class="card">
-        <h3>Post Performa Tertinggi</h3>
-        <div class="table-wrap"><table>
-          <thead><tr><th>Post ID</th><th>Platform</th><th>Tipe</th><th>Interaksi</th><th>Views</th><th>ER</th><th>Outlier</th></tr></thead>
-          <tbody>
-            ${d.top_posts.map((p) => `
-              <tr>
-                <td>${esc(p.platform_post_id)}</td>
-                <td>${esc(p.platform)}</td>
-                <td>${esc(p.content_type)}</td>
-                <td>${fmtNum(p.interactions)}</td>
-                <td>${fmtNum(p.views)}</td>
-                <td>${fmtPct(p.engagement_rate)}</td>
-                <td>${p.is_outlier ? '<span class="badge badge-warn">Outlier</span>' : '-'}</td>
-              </tr>`).join('')}
-          </tbody>
-        </table></div>
-      </div>
-    `}
-  `;
-  $('#btn-load-demo')?.addEventListener('click', async () => {
-    const r = await api(wsPath('/demo/load'), { method: 'POST' });
-    toast(r.already_loaded ? 'Dataset demo sudah dimuat.' : `Berhasil memuat ${r.profiles_count} profil demo.`);
-    state.dataset = 'demo';
-    $('#dataset-select').value = 'demo';
-    renderBanner();
-    renderView();
-  });
-}
-
-async function viewProfiles(root) {
-  const profiles = await loadProfiles();
-  root.innerHTML = `
-    <div class="view-header"><h2>Profile Registry &amp; Overview</h2></div>
-    <div class="card">
-      <h3>Tambah Profil Manual</h3>
-      <form id="form-add-profile" class="form-row">
-        <label>Platform<select name="platform"><option>instagram</option><option>youtube</option><option>tiktok</option><option>facebook</option><option>linkedin</option><option>threads</option><option>pinterest</option><option>bluesky</option><option>x</option></select></label>
-        <label>Handle<input name="handle" required placeholder="nama_akun" /></label>
-        <label>Nama Tampilan<input name="display_name" placeholder="Nama Profil" /></label>
-        <label>Niche<input name="niche" placeholder="lifestyle" /></label>
-        <label>&nbsp;<button type="submit" class="btn btn-primary">Simpan Profil</button></label>
-      </form>
+    ${renderSearchBoxHtml()}
+    <div class="grid-kpi">
+      <div class="card"><div class="kpi-label">Total Profil Dianalisis</div><div class="kpi-value">${fmtNum(d.total_profiles_analyzed)}</div></div>
+      <div class="card"><div class="kpi-label">Total Riwayat Analisis</div><div class="kpi-value">${fmtNum(d.total_analyses)}</div></div>
+      <div class="card"><div class="kpi-label">Platform Aktif</div><div class="kpi-value">${d.platforms.length}</div><div class="small muted">${d.platforms.map((p) => esc(p.display_name)).join(', ')}</div></div>
+      <div class="card"><div class="kpi-label">Budget Guard</div><div class="kpi-value">${bg.usage_pct}%</div><div>${statusBadge(bg.mode)}</div></div>
     </div>
     <div class="card">
-      <h3>Daftar Profil (${profiles.length})</h3>
+      <h3>Analisis Terbaru</h3>
       <div class="table-wrap"><table>
-        <thead><tr><th>Platform</th><th>Handle</th><th>Nama</th><th>Niche</th><th>Sumber</th><th>Status</th><th>Aksi</th></tr></thead>
+        <thead><tr><th>Platform</th><th>Kreator</th><th>Followers</th><th>ER</th><th>Quality Score</th><th>Status</th><th>Aksi</th></tr></thead>
         <tbody>
-          ${profiles.map((p) => `
+          ${d.recent_analyses.map((a) => `
             <tr>
-              <td>${esc(p.platform)}</td>
-              <td>@${esc(p.handle)}</td>
-              <td>${esc(p.display_name)}</td>
-              <td>${esc(p.niche || '-')}</td>
-              <td><span class="badge ${p.dataset === 'demo' ? 'badge-demo' : 'badge-ok'}">${esc(p.source_type)}</span></td>
-              <td>${esc(p.status)}</td>
-              <td><button type="button" class="btn btn-sm" data-overview="${esc(p.id)}">Lihat Overview</button></td>
-            </tr>`).join('') || '<tr><td colspan="7" class="muted">Belum ada profil.</td></tr>'}
+              <td>${esc(a.platform)}</td>
+              <td><strong>@${esc(a.username)}</strong><div class="small muted">${esc(a.display_name)}</div></td>
+              <td>${fmtNum(a.followers)}</td>
+              <td>${fmtPct(a.engagement_rate_followers)}</td>
+              <td>${a.quality_score ?? 'N/A'}</td>
+              <td>${statusBadge(a.data_status)}</td>
+              <td><button type="button" class="btn btn-sm" data-open-plat="${esc(a.platform)}" data-open-user="${esc(a.username)}">Buka</button></td>
+            </tr>`).join('') || '<tr><td colspan="7" class="muted">Belum ada analisis. Ketik @username di search bar di atas!</td></tr>'}
         </tbody>
       </table></div>
     </div>
-    <div id="overview-panel"></div>
   `;
-  $('#form-add-profile').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    await api(wsPath('/profiles'), {
-      method: 'POST',
-      body: JSON.stringify({
-        platform: fd.get('platform'),
-        handle: fd.get('handle'),
-        display_name: fd.get('display_name'),
-        niche: fd.get('niche'),
-        source_type: state.dataset === 'demo' ? 'demo' : 'user_import',
-        dataset: state.dataset,
-      }),
-    });
-    toast('Profil berhasil ditambahkan.');
-    renderView();
+  bindSearchBox(root);
+  root.querySelectorAll('[data-open-user]').forEach((b) => {
+    b.addEventListener('click', () => runCreatorSearch(b.dataset.openPlat, b.dataset.openUser, state.periodDays));
   });
-  root.querySelectorAll('[data-overview]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const ov = await api(wsPath(`/profiles/${btn.dataset.overview}/overview?dataset=${state.dataset}`));
-      const gr = await api(wsPath(`/profiles/${btn.dataset.overview}/growth?dataset=${state.dataset}`));
-      $('#overview-panel').innerHTML = `
-        <div class="card">
-          <h3>Overview: @${esc(ov.profile.handle)} (${esc(ov.profile.platform)})</h3>
-          <p class="small muted">${esc(ov.profile.view_definition || '')}</p>
-          <div class="grid-kpi">
-            <div><div class="kpi-label">Followers</div><div class="kpi-value">${fmtNum(ov.followers.value)}</div><div class="small muted">${esc(ov.followers.source_type || 'missing')}</div></div>
-            <div><div class="kpi-label">Avg ER Followers</div><div class="kpi-value">${fmtPct(ov.engagement_rates.average_er_followers.value)}</div><div>${statusBadge(ov.engagement_rates.average_er_followers.status)}</div></div>
-            <div><div class="kpi-label">ER by Reach</div><div class="kpi-value">${fmtPct(ov.engagement_rates.er_reach.value)}</div><div class="small muted">${esc(ov.engagement_rates.er_reach.reason || 'authorized')}</div></div>
-            <div><div class="kpi-label">Growth Snapshot</div><div class="kpi-value">${fmtPct(gr.overall.growth_ratio)}</div><div class="small muted">${gr.snapshot_count} snapshot aktual</div></div>
+}
+
+function renderCreatorResult(root, res) {
+  const { creator, analysis, valuations, growth, audience, contents, payouts } = res;
+  const ytRev = analysis.youtube_ad_revenue;
+  const initial = (creator.display_name || creator.username || '?').replace(/^@/, '').slice(0, 1).toUpperCase();
+
+  root.innerHTML = `
+    <div class="card">
+      <div class="profile-hero">
+        <div class="profile-id">
+          <div class="avatar">${esc(initial)}</div>
+          <div>
+            <h2 style="margin:0;">${esc(creator.display_name)} <span class="muted small">@${esc(creator.username)}</span></h2>
+            <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.25rem;">
+              ${badge(creator.platform.toUpperCase(), 'info')}
+              ${badge(creator.category, 'info')}
+              ${statusBadge(creator.data_status)}
+              ${res.cache_hit ? badge('Cache Hit', 'ok') : badge('Fresh Fetch', 'ok')}
+            </div>
+            <p class="small muted" style="margin:0.35rem 0 0;">${esc(creator.biography || '')}</p>
           </div>
         </div>
-      `;
-    });
-  });
-}
-
-async function viewEr(root) {
-  const profiles = await loadProfiles();
-  root.innerHTML = `
-    <div class="view-header"><h2>Engagement Rate Calculator</h2></div>
-    <div class="card">
-      <form id="form-er" class="form-row">
-        <label>Profil<select name="profile_id">${profiles.map((p) => `<option value="${esc(p.id)}">@${esc(p.handle)} (${esc(p.platform)})</option>`).join('')}</select></label>
-        <label>Formula<select name="formula_key">
-          <option value="er_followers_snapshot">ER by Followers (snapshot)</option>
-          <option value="average_er_followers">Average ER by Followers</option>
-          <option value="er_reach">ER by Reach (authorized only)</option>
-          <option value="er_views">ER by Views</option>
-          <option value="video_engagement">Video Engagement</option>
-        </select></label>
-        <label>&nbsp;<button type="submit" class="btn btn-primary">Hitung ER</button></label>
-      </form>
+        <div style="display:flex;flex-wrap:wrap;gap:0.45rem;align-items:center;">
+          <div class="period-pills">
+            ${[7, 30, 90].map((d) => `<button type="button" class="period-btn ${analysis.analysis_period === d ? 'active' : ''}" data-period="${d}">${d}h</button>`).join('')}
+          </div>
+          <a class="btn btn-sm" href="/api/analyses/${esc(analysis.id)}/export/pdf" target="_blank">Ekspor PDF</a>
+          <a class="btn btn-sm" href="/api/analyses/${esc(analysis.id)}/export/excel" target="_blank">Ekspor Excel/CSV</a>
+          <button type="button" class="btn btn-sm" id="btn-refresh-creator">Refresh Data</button>
+        </div>
+      </div>
     </div>
-    <div id="er-result"></div>
+
+    <!-- MODUL 1: Account Overview & Quality Score -->
+    <div class="grid-2">
+      <div class="card">
+        <h3>1. Account Overview</h3>
+        <div class="grid-kpi" style="margin-bottom:0;">
+          <div><div class="kpi-label">Followers / Subscribers</div><div class="kpi-value">${fmtNum(creator.followers)}</div></div>
+          <div><div class="kpi-label">Following</div><div class="kpi-value">${fmtNum(creator.following)}</div></div>
+          <div><div class="kpi-label">Total Posts</div><div class="kpi-value">${fmtNum(creator.total_posts)}</div></div>
+          <div><div class="kpi-label">Konten Dianalisis</div><div class="kpi-value">${analysis.posts_analyzed}</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Account Quality Score ${statusBadge(analysis.confidence_level)}</h3>
+        <div class="score-wrap">
+          ${renderScoreGaugeSvg(analysis.quality_score)}
+          <div style="flex:1;min-width:190px;">
+            <div style="font-weight:700;margin-bottom:0.4rem;">${esc(analysis.quality_interpretation)}</div>
+            ${analysis.quality_factors.map((f) => `
+              <div class="bar-row" style="grid-template-columns:135px 1fr 42px;">
+                <span class="small">${esc(f.name)}</span>
+                <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, f.score)}%"></div></div>
+                <strong class="small">${f.score}</strong>
+              </div>`).join('') || '<p class="small muted">Data belum mencukupi untuk rincian faktor.</p>'}
+            <p class="small muted" style="margin:0.4rem 0 0;">Bukan bukti pasti adanya fake followers atau bot.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODUL 2: Engagement Metrics & Growth Chart -->
+    <div class="card">
+      <h3>2. Engagement Metrics (${analysis.analysis_period} Hari) ${badge(`Formula ${analysis.formula_version}`, 'info')}</h3>
+      <div class="grid-kpi">
+        <div><div class="kpi-label">ER by Followers</div><div class="kpi-value">${fmtPct(analysis.engagement_rate_followers)}</div></div>
+        <div><div class="kpi-label">ER by Views</div><div class="kpi-value">${fmtPct(analysis.engagement_rate_views)}</div></div>
+        <div><div class="kpi-label">Avg Likes</div><div class="kpi-value">${fmtNum(analysis.average_likes)}</div></div>
+        <div><div class="kpi-label">Avg Comments</div><div class="kpi-value">${fmtNum(analysis.average_comments)}</div></div>
+        <div><div class="kpi-label">Avg Views</div><div class="kpi-value">${fmtNum(analysis.average_views)}</div></div>
+        <div><div class="kpi-label">Total Engagement</div><div class="kpi-value">${fmtNum(analysis.total_engagement)}</div></div>
+      </div>
+      <h3 style="margin-top:0.75rem;">Growth Chart (${growth.snapshot_count} snapshot aktual)</h3>
+      ${renderGrowthLineSvg(growth.points)}
+    </div>
+
+    <!-- MODUL 3: Valuation & Earnings -->
+    <div class="card">
+      <h3>3. Valuation &amp; Earnings ${badge('Estimated Value', 'warn')}</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Content Format</th><th>Minimum Rate</th><th>Average Rate</th><th>Maximum Rate</th><th>Label</th><th>Confidence</th></tr></thead>
+        <tbody>
+          ${valuations.map((v) => `
+            <tr>
+              <td><strong>${esc(v.content_format)}</strong></td>
+              <td>${fmtRp(v.minimum_rate)}</td>
+              <td><strong>${fmtRp(v.average_rate)}</strong></td>
+              <td>${fmtRp(v.maximum_rate)}</td>
+              <td>${badge(v.financial_label, 'warn')}</td>
+              <td>${statusBadge(v.confidence_level)}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table></div>
+      ${ytRev && ytRev.available ? `
+        <div class="alert alert-info" style="margin-top:0.85rem;">
+          <strong>YouTube Ad Revenue Estimation (Estimated Value):</strong>
+          Bulanan ~<strong>${fmtRp(ytRev.estimated_monthly_revenue)}</strong> | Tahunan ~<strong>${fmtRp(ytRev.estimated_yearly_revenue)}</strong>
+          (RPM ${fmtRp(ytRev.estimated_rpm)}, asumsi ${fmtNum(ytRev.estimated_monthly_views)} views/bln). ${esc(ytRev.disclaimer)}
+        </div>` : ''}
+      <h3 style="margin-top:1.1rem;">Creator Payout Tracking ${badge('User Provided Value', 'info')}</h3>
+      <form id="form-payout" class="form-row" style="margin-bottom:0.8rem;">
+        <label>Nama Kampanye<input name="campaign_name" required placeholder="Promo Ramadan" /></label>
+        <label>Eligible Views<input name="eligible_views" type="number" min="0" required value="100000" /></label>
+        <label>Rate / 1.000 Views (Rp)<input name="rate_per_1000" type="number" min="0" required value="50000" /></label>
+        <label>&nbsp;<button type="submit" class="btn btn-primary">Catat Payout</button></label>
+      </form>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Kampanye</th><th>Eligible Views</th><th>Rate / 1K</th><th>Total Insentif</th><th>Status</th></tr></thead>
+        <tbody>
+          ${(payouts || []).map((py) => `
+            <tr>
+              <td>${esc(py.campaign_name)}</td>
+              <td>${fmtNum(py.eligible_views)}</td>
+              <td>${fmtRp(py.rate_per_1000)}</td>
+              <td><strong>${fmtRp(py.calculated_amount)}</strong></td>
+              <td>${statusBadge(py.status)}</td>
+            </tr>`).join('') || '<tr><td colspan="5" class="muted">Belum ada catatan payout.</td></tr>'}
+        </tbody>
+      </table></div>
+    </div>
+
+    <!-- MODUL 4: Audience Insights -->
+    <div class="card">
+      <h3>4. Audience Insights</h3>
+      ${!audience.available ? `<div class="alert alert-warn"><strong>${esc(audience.status_label)}</strong> ${esc(audience.message)}</div>` : `
+        <div class="grid-2">
+          <div><h4>Gender (Donut Chart)</h4>${renderDonutSvg(audience.gender)}</div>
+          <div><h4>Age Range (Bar Chart)</h4>${renderBarList(audience.age)}</div>
+        </div>
+        <div class="grid-2" style="margin-top:0.5rem;">
+          <div><h4>Country Distribution</h4>${renderBarList(audience.country)}</div>
+          <div><h4>City Distribution</h4>${renderBarList(audience.city)}</div>
+        </div>
+        <p class="small muted">Sumber: ${esc(audience.source)} · Diperbarui: ${esc((audience.retrieved_at || '').slice(0, 10))}</p>
+      `}
+    </div>
+
+    <!-- Contents Table -->
+    <div class="card">
+      <h3>Konten Dianalisis (${contents.length})</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Tipe</th><th>Caption</th><th>Published</th><th>Likes</th><th>Comments</th><th>Shares</th><th>Views</th></tr></thead>
+        <tbody>
+          ${contents.map((c) => `
+            <tr>
+              <td>${badge(c.content_type, 'info')}</td>
+              <td>${esc(c.caption || c.external_content_id)}</td>
+              <td class="small muted">${esc((c.published_at || '').slice(0, 10))}</td>
+              <td>${fmtNum(c.likes)}</td>
+              <td>${fmtNum(c.comments)}</td>
+              <td>${fmtNum(c.shares)}</td>
+              <td>${fmtNum(c.views)}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="card small muted">
+      <strong>Metodologi &amp; Keterbatasan:</strong> Sumber <code>${esc(analysis.source_name)}</code> · Diperbarui <code>${esc(analysis.analyzed_at)}</code>.
+      <ul style="margin:0.4rem 0 0;padding-left:1.2rem;">
+        ${analysis.limitations.map((l) => `<li>${esc(l)}</li>`).join('')}
+      </ul>
+    </div>
   `;
-  $('#form-er').addEventListener('submit', async (e) => {
+
+  root.querySelectorAll('[data-period]').forEach((btn) => {
+    btn.addEventListener('click', () => runCreatorSearch(creator.platform, creator.username, Number(btn.dataset.period)));
+  });
+  $('#btn-refresh-creator')?.addEventListener('click', () => runCreatorSearch(creator.platform, creator.username, analysis.analysis_period, true));
+  $('#form-payout')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
-    const res = await api(wsPath('/er/calculate'), {
+    const created = await api(`/api/creators/${creator.id}/payouts`, {
       method: 'POST',
-      body: JSON.stringify({ profile_id: fd.get('profile_id'), formula_key: fd.get('formula_key'), dataset: state.dataset }),
+      body: JSON.stringify(Object.fromEntries(fd)),
     });
-    $('#er-result').innerHTML = `
-      <div class="card">
-        <h3>Hasil: ${esc(res.formula_key)} (v${esc(res.formula_version)})</h3>
-        <p class="small muted">${esc(res.expression_text)}</p>
-        <div class="grid-kpi">
-          <div><div class="kpi-label">Rata-rata ER</div><div class="kpi-value">${fmtPct(res.result_value)}</div><div>${statusBadge(res.result_status)}</div></div>
-          <div><div class="kpi-label">Median ER</div><div class="kpi-value">${fmtPct(res.median_value)}</div></div>
-          <div><div class="kpi-label">Post Dihitung / Dikecualikan</div><div class="kpi-value">${res.coverage.included_posts} / ${res.coverage.excluded_posts}</div></div>
-        </div>
-        ${res.unavailable_reason ? `<div class="alert alert-warn">Alasan N/A: ${esc(res.unavailable_reason)}</div>` : ''}
-      </div>
-    `;
+    res.payouts = [created.payout, ...(res.payouts || [])];
+    renderCreatorResult(root, res);
+    toast(`Payout dicatat: ${fmtRp(created.payout.calculated_amount)}`);
   });
 }
 
-async function viewPosts(root) {
-  const data = await api(wsPath(`/posts?dataset=${state.dataset}&sort_by=interactions`));
+async function viewHistory(root) {
+  const data = await api('/api/analyses');
   root.innerHTML = `
-    <div class="view-header"><h2>Post &amp; Content Analyzer</h2></div>
-    <p class="small muted">${esc(data.note)}</p>
+    <div class="view-header"><h2>Riwayat Analisis</h2></div>
     <div class="card"><div class="table-wrap"><table>
-      <thead><tr><th>Post</th><th>Platform</th><th>Tipe</th><th>Likes</th><th>Comments</th><th>Shares</th><th>Saves</th><th>Views</th><th>ER</th><th>Status</th></tr></thead>
+      <thead><tr><th>Tanggal</th><th>Platform</th><th>Kreator</th><th>Periode</th><th>Followers</th><th>ER Followers</th><th>Quality Score</th><th>Ekspor</th></tr></thead>
       <tbody>
-        ${data.posts.map((p) => `
+        ${data.analyses.map((a) => `
           <tr>
-            <td>${esc(p.platform_post_id)}<div class="small muted">${esc(p.caption || '')}</div></td>
-            <td>${esc(p.platform)}</td>
-            <td>${esc(p.content_type)}</td>
-            <td>${fmtNum(p.likes)}</td>
-            <td>${fmtNum(p.comments)}</td>
-            <td>${fmtNum(p.shares)}</td>
-            <td>${fmtNum(p.saves)}</td>
-            <td>${fmtNum(p.views)}</td>
-            <td>${fmtPct(p.engagement_rate)}</td>
-            <td>${statusBadge(p.er_status)} ${p.is_outlier ? '<span class="badge badge-warn">Outlier</span>' : ''}</td>
-          </tr>`).join('') || '<tr><td colspan="10" class="muted">Belum ada post.</td></tr>'}
+            <td class="small muted">${esc((a.analyzed_at || '').slice(0, 16).replace('T', ' '))}</td>
+            <td>${esc(a.platform)}</td>
+            <td>@${esc(a.username)}</td>
+            <td>${a.analysis_period}h</td>
+            <td>${fmtNum(a.followers)}</td>
+            <td>${fmtPct(a.engagement_rate_followers)}</td>
+            <td>${a.quality_score ?? 'N/A'}</td>
+            <td>
+              <a class="btn btn-sm" href="/api/analyses/${esc(a.id)}/export/pdf" target="_blank">PDF</a>
+              <a class="btn btn-sm" href="/api/analyses/${esc(a.id)}/export/excel" target="_blank">Excel</a>
+            </td>
+          </tr>`).join('') || '<tr><td colspan="8" class="muted">Belum ada riwayat analisis.</td></tr>'}
       </tbody>
     </table></div></div>
   `;
 }
 
 async function viewCompare(root) {
-  const profiles = await loadProfiles();
+  const { creators } = await api('/api/creators');
   root.innerHTML = `
-    <div class="view-header"><h2>Perbandingan &amp; Benchmarking</h2></div>
+    <div class="view-header"><h2>Perbandingan Kreator</h2></div>
     <div class="card">
       <form id="form-compare" class="form-stack">
-        <div class="small muted">Pilih minimal 2 profil:</div>
-        <div style="display:flex;flex-wrap:wrap;gap:0.75rem;">
-          ${profiles.map((p) => `<label style="flex-direction:row;align-items:center;gap:0.35rem;"><input type="checkbox" name="pid" value="${esc(p.id)}" checked /> @${esc(p.handle)} (${esc(p.platform)})</label>`).join('')}
+        <div style="display:flex;gap:0.9rem;flex-wrap:wrap;">
+          ${creators.map((c) => `<label style="flex-direction:row;align-items:center;gap:0.4rem;"><input type="checkbox" name="cid" value="${esc(c.id)}" checked /> @${esc(c.username)} (${esc(c.platform)})</label>`).join('')}
         </div>
-        <button type="submit" class="btn btn-primary" style="align-self:flex-start;">Bandingkan</button>
+        <button type="submit" class="btn btn-primary" style="align-self:flex-start;">Bandingkan Sekarang</button>
       </form>
     </div>
-    <div id="compare-result"></div>
+    <div id="cmp-out"></div>
   `;
   $('#form-compare').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const ids = [...e.target.querySelectorAll('input[name="pid"]:checked')].map((i) => i.value);
-    const res = await api(wsPath('/compare'), {
-      method: 'POST',
-      body: JSON.stringify({ profile_ids: ids, dataset: state.dataset }),
-    });
-    $('#compare-result').innerHTML = `
-      <div class="card">
-        <h3>Kompatibilitas: ${statusBadge(res.compatibility_status)}</h3>
-        ${res.compatibility_checks.map((c) => c.reasons.map((r) => `<div class="alert alert-warn" style="margin-bottom:0.4rem;">[${esc(r.severity)}] ${esc(r.message)}</div>`).join('')).join('')}
-        <div class="table-wrap"><table>
-          <thead><tr><th>Rank</th><th>Handle</th><th>Platform</th><th>Followers</th><th>Avg ER</th><th>Median ER</th><th>Coverage</th></tr></thead>
-          <tbody>
-            ${(res.ranking || res.profiles).map((r, i) => `
-              <tr><td>${res.ranking ? i + 1 : '-'}</td><td>@${esc(r.handle)}</td><td>${esc(r.platform)}</td><td>${fmtNum(r.followers)}</td><td>${fmtPct(r.er_average)}</td><td>${fmtPct(r.er_median)}</td><td>${Math.round(r.data_coverage * 100)}%</td></tr>`).join('')}
-          </tbody>
-        </table></div>
-      </div>
+    const ids = [...e.target.querySelectorAll('input[name="cid"]:checked')].map((x) => x.value);
+    const out = await api('/api/creators/compare', { method: 'POST', body: JSON.stringify({ creator_ids: ids, period_days: 30 }) });
+    $('#cmp-out').innerHTML = `
+      <div class="card"><div class="table-wrap"><table>
+        <thead><tr><th>Kreator</th><th>Platform</th><th>Followers</th><th>ER</th><th>Avg Views</th><th>Quality Score</th><th>Estimasi Rate</th><th>Status</th></tr></thead>
+        <tbody>
+          ${out.items.map((x) => `
+            <tr>
+              <td><strong>@${esc(x.username)}</strong></td>
+              <td>${esc(x.platform)}</td>
+              <td>${fmtNum(x.followers)}</td>
+              <td>${fmtPct(x.engagement_rate_followers)}</td>
+              <td>${fmtNum(x.average_views)}</td>
+              <td>${x.quality_score ?? 'N/A'}</td>
+              <td>${fmtRp(x.estimated_rate_min)} – ${fmtRp(x.estimated_rate_max)}</td>
+              <td>${statusBadge(x.data_status)}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table></div></div>
     `;
   });
 }
 
-async function viewImports(root) {
-  const tpl = await api('/api/import-templates');
+async function viewAdminProviders(root) {
+  const data = await api('/api/admin/provider-configurations');
   root.innerHTML = `
-    <div class="view-header"><h2>Impor CSV (Data Nyata)</h2></div>
-    <div class="card">
-      <form id="form-import" class="form-stack">
-        <label>Tipe Impor<select name="import_type"><option value="posts">Posts</option><option value="profiles">Profiles</option><option value="profile_snapshots">Profile Snapshots</option></select></label>
-        <label>Konten CSV<textarea name="csv_text">${esc(tpl.posts)}</textarea></label>
-        <div><button type="submit" class="btn btn-primary">Preview Impor</button></div>
-      </form>
-    </div>
-    <div id="import-preview"></div>
-  `;
-  $('#form-import').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    const prev = await api(wsPath('/imports/preview'), {
-      method: 'POST',
-      body: JSON.stringify({ import_type: fd.get('import_type'), csv_text: fd.get('csv_text'), file_name: 'upload.csv' }),
-    });
-    $('#import-preview').innerHTML = `
-      <div class="card">
-        <h3>Preview Job: ${esc(prev.id)}</h3>
-        <p>Total: ${prev.row_counts.total} | Valid: ${prev.row_counts.valid} | Invalid: ${prev.row_counts.invalid}</p>
-        ${prev.errors.length ? `<div class="alert alert-error">${prev.errors.map((x) => `Baris ${x.row}: ${esc(x.message)}`).join('<br>')}</div>` : ''}
-        <button type="button" class="btn btn-primary" id="btn-commit-import">Commit ${prev.row_counts.valid} Baris Valid</button>
-      </div>
-    `;
-    $('#btn-commit-import').addEventListener('click', async () => {
-      const done = await api(wsPath(`/imports/${prev.id}/commit`), { method: 'POST' });
-      toast(`Commit selesai: ${done.rows_committed} baris disimpan.`);
-    });
-  });
-}
-
-async function viewCampaigns(root) {
-  const data = await api(wsPath(`/campaigns?dataset=${state.dataset}`));
-  root.innerHTML = `
-    <div class="view-header"><h2>Campaign Workspace</h2></div>
-    <div class="card">
-      <form id="form-camp" class="form-row">
-        <label>Nama Kampanye<input name="name" required placeholder="Kampanye Q1" /></label>
-        <label>Budget<input name="budget_amount" type="number" min="0" placeholder="50000000" /></label>
-        <label>Mata Uang<input name="currency" value="IDR" maxlength="3" /></label>
-        <label>&nbsp;<button type="submit" class="btn btn-primary">Buat Kampanye</button></label>
-      </form>
-    </div>
+    <div class="view-header"><h2>Provider Configuration</h2></div>
     <div class="card"><div class="table-wrap"><table>
-      <thead><tr><th>Nama</th><th>Status</th><th>Budget</th><th>Kandidat</th></tr></thead>
+      <thead><tr><th>Provider</th><th>Ref Kredensial</th><th>Status</th><th>Aksi</th></tr></thead>
       <tbody>
-        ${data.campaigns.map((c) => `<tr><td>${esc(c.name)}</td><td>${esc(c.status)}</td><td>${esc(c.currency)} ${fmtNum(c.budget_amount)}</td><td>${c.profile_count}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Belum ada kampanye.</td></tr>'}
-      </tbody>
-    </table></div></div>
-  `;
-  $('#form-camp').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    await api(wsPath('/campaigns'), {
-      method: 'POST',
-      body: JSON.stringify({ name: fd.get('name'), budget_amount: fd.get('budget_amount'), currency: fd.get('currency'), dataset: state.dataset }),
-    });
-    toast('Kampanye dibuat.');
-    renderView();
-  });
-}
-
-async function viewReports(root) {
-  const data = await api(wsPath(`/reports?dataset=${state.dataset}`));
-  root.innerHTML = `
-    <div class="view-header"><h2>Laporan &amp; Ekspor</h2><button type="button" class="btn btn-primary" id="btn-gen-report">Buat Laporan Dashboard</button></div>
-    <div class="card"><div class="table-wrap"><table>
-      <thead><tr><th>Judul</th><th>Tipe</th><th>Data Cutoff</th><th>Ekspor</th></tr></thead>
-      <tbody>
-        ${data.reports.map((r) => `
+        ${data.providers.map((p) => `
           <tr>
-            <td>${esc(r.title)}</td><td>${esc(r.type)}</td><td class="small muted">${esc(r.data_cutoff)}</td>
-            <td>
-              <a class="btn btn-sm" href="${wsPath(`/reports/${r.id}/csv`)}" target="_blank">CSV</a>
-              <a class="btn btn-sm" href="${wsPath(`/reports/${r.id}/pdf`)}" target="_blank">PDF</a>
-            </td>
-          </tr>`).join('') || '<tr><td colspan="4" class="muted">Belum ada laporan.</td></tr>'}
+            <td><strong>${esc(p.display_name)}</strong><div class="small muted">${esc(p.provider_name)}</div></td>
+            <td><code>${esc(p.credential_reference || '-')}</code></td>
+            <td>${p.is_enabled ? badge('enabled', 'ok') : badge('disabled', 'err')}</td>
+            <td><button type="button" class="btn btn-sm" data-toggle-prov="${esc(p.id)}" data-next="${!p.is_enabled}">${p.is_enabled ? 'Nonaktifkan' : 'Aktifkan'}</button></td>
+          </tr>`).join('')}
       </tbody>
     </table></div></div>
   `;
-  $('#btn-gen-report').addEventListener('click', async () => {
-    await api(wsPath('/reports'), {
-      method: 'POST',
-      body: JSON.stringify({ type: 'dashboard', title: `Laporan Dashboard (${state.dataset})`, dataset: state.dataset }),
+  root.querySelectorAll('[data-toggle-prov]').forEach((b) => {
+    b.addEventListener('click', async () => {
+      await api(`/api/admin/provider-configurations/${b.dataset.toggleProv}`, { method: 'PATCH', body: JSON.stringify({ is_enabled: b.dataset.next === 'true' }) });
+      toast('Status provider diperbarui.');
+      renderView();
     });
-    toast('Laporan dibuat.');
-    renderView();
   });
 }
 
-async function viewIntegrations(root) {
-  const packs = await api(wsPath('/packs'));
-  const conns = await api(wsPath('/connections'));
+async function viewAdminUsage(root) {
+  const data = await api('/api/admin/provider-usage');
+  const bg = data.budget_guard;
+  const fillCls = bg.usage_pct >= 90 ? 'danger' : bg.usage_pct >= 50 ? 'warn' : '';
   root.innerHTML = `
-    <div class="view-header"><h2>Platform Integration Packs &amp; OAuth</h2></div>
-    <div class="card"><h3>Matriks Ketersediaan Platform (F-21)</h3>
-      <div class="table-wrap"><table>
-        <thead><tr><th>Platform</th><th>Mode Adapter</th><th>Status OAuth</th><th>Catatan Kepatuhan</th></tr></thead>
-        <tbody>
-          ${packs.packs.map((p) => `<tr><td>${esc(p.display_name)}</td><td>${statusBadge(p.adapter_mode)}</td><td>${esc(p.oauth_status)}</td><td class="small muted">${esc(p.compliance_notes)}</td></tr>`).join('')}
-        </tbody>
-      </table></div>
+    <div class="view-header"><h2>Provider Usage &amp; Internal Budget Guard</h2></div>
+    <div class="card">
+      <h3>Bulan ${esc(bg.month)}: ${bg.used_units} / ${bg.limit_units} unit (${bg.usage_pct}%) ${statusBadge(bg.mode)}</h3>
+      <div class="budget-meter"><div class="budget-fill ${fillCls}" style="width:${bg.usage_pct}%"></div></div>
+      <p class="small muted">${esc(bg.description)}</p>
     </div>
-    <div class="card"><h3>Koneksi Aktif (${conns.connections.length})</h3>
-      <p class="small muted">Token OAuth disimpan terenkripsi AES-256-GCM di server dan tidak pernah dikirim ke browser.</p>
-    </div>
+    <div class="card"><h3>Log Penggunaan Terbaru</h3><div class="table-wrap"><table>
+      <thead><tr><th>Waktu</th><th>Provider</th><th>Request</th><th>Actual</th><th>Status</th></tr></thead>
+      <tbody>
+        ${data.logs.map((l) => `<tr><td class="small muted">${esc(l.created_at.slice(0, 19).replace('T', ' '))}</td><td>${esc(l.provider_name)}</td><td>${esc(l.request_type)}</td><td>${l.actual_usage}</td><td>${statusBadge(l.status)}</td></tr>`).join('')}
+      </tbody>
+    </table></div></div>
   `;
 }
 
-async function viewAlerts(root) {
-  const rules = await api(wsPath('/alerts/rules'));
-  const events = await api(wsPath('/alerts/events'));
+async function viewAdminValuation(root) {
+  const { settings } = await api('/api/admin/valuation-settings');
   root.innerHTML = `
-    <div class="view-header"><h2>Alerts</h2><button type="button" class="btn btn-primary" id="btn-eval-alerts">Evaluasi Aturan</button></div>
+    <div class="view-header"><h2>Parameter Valuasi &amp; Budget Guard</h2></div>
     <div class="card">
-      <form id="form-alert" class="form-row">
-        <label>Nama Aturan<input name="name" required placeholder="ER Tinggi > 3%" /></label>
-        <label>Metrik<select name="metric_key"><option value="engagement_rate">engagement_rate (%)</option><option value="followers_total">followers_total</option></select></label>
-        <label>Operator<select name="operator"><option value="gt">&gt;</option><option value="lt">&lt;</option><option value="drop_pct_gt">drop_pct_gt</option></select></label>
-        <label>Ambang<input name="threshold" type="number" step="0.1" value="3" /></label>
-        <label>&nbsp;<button type="submit" class="btn btn-primary">Tambah</button></label>
+      <form id="form-val-settings" class="form-row">
+        <label>Base CPM Instagram (Rp)<input name="ig" type="number" value="${settings.base_cpm_idr.instagram}" /></label>
+        <label>Base CPM TikTok (Rp)<input name="tt" type="number" value="${settings.base_cpm_idr.tiktok}" /></label>
+        <label>Base CPM YouTube (Rp)<input name="yt" type="number" value="${settings.base_cpm_idr.youtube}" /></label>
+        <label>Limit Budget Guard / Bulan<input name="limit" type="number" value="${settings.budget_guard.monthly_limit_units}" /></label>
+        <label>&nbsp;<button type="submit" class="btn btn-primary">Simpan Konfigurasi</button></label>
       </form>
     </div>
-    <div class="card"><h3>Kejadian Alert (${events.events.length})</h3>
-      ${events.events.map((e) => `<div class="alert alert-warn" style="margin-bottom:0.5rem;">${esc(e.message)}</div>`).join('') || '<p class="muted">Belum ada alert terpicu.</p>'}
-    </div>
   `;
-  $('#form-alert').addEventListener('submit', async (e) => {
+  $('#form-val-settings').addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
-    await api(wsPath('/alerts/rules'), { method: 'POST', body: JSON.stringify(Object.fromEntries(fd)) });
-    toast('Aturan alert dibuat.');
-    renderView();
-  });
-  $('#btn-eval-alerts').addEventListener('click', async () => {
-    const r = await api(wsPath('/alerts/evaluate'), { method: 'POST', body: JSON.stringify({ dataset: state.dataset }) });
-    toast(`Evaluasi selesai: ${r.triggered_count} alert baru.`);
-    renderView();
-  });
-}
-
-async function viewIntelligence(root) {
-  const profiles = await loadProfiles();
-  root.innerHTML = `
-    <div class="view-header"><h2>ProfPulse Score, Audiens &amp; AI Insights</h2></div>
-    <div class="card">
-      <form id="form-intel" class="form-row">
-        <label>Pilih Profil<select name="profile_id">${profiles.map((p) => `<option value="${esc(p.id)}">@${esc(p.handle)} (${esc(p.platform)})</option>`).join('')}</select></label>
-        <label>&nbsp;<button type="submit" class="btn btn-primary">Analisis</button></label>
-      </form>
-    </div>
-    <div id="intel-result"></div>
-  `;
-  $('#form-intel').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const pid = new FormData(e.target).get('profile_id');
-    const score = await api(wsPath(`/profiles/${pid}/score?dataset=${state.dataset}`));
-    const aud = await api(wsPath(`/profiles/${pid}/audience?dataset=${state.dataset}`));
-    $('#intel-result').innerHTML = `
-      <div class="card">
-        <h3>${esc(score.label)}</h3>
-        <div class="grid-kpi">
-          <div><div class="kpi-label">Skor Total (0–100)</div><div class="kpi-value">${score.total_score ?? 'N/A'}</div></div>
-          <div><div class="kpi-label">Keyakinan</div><div class="kpi-value">${statusBadge(score.confidence)}</div></div>
-          <div><div class="kpi-label">Status Kelayakan</div><div class="kpi-value">${esc(score.eligibility_status)}</div></div>
-        </div>
-        ${score.reasons.length ? `<div class="alert alert-warn">Kekurangan: ${esc(score.reasons.join(', '))}</div>` : ''}
-      </div>
-      <div class="card">
-        <h3>Audience Insights &amp; Quality Signals</h3>
-        <p class="small muted">${esc(aud.quality_signals.disclaimer)}</p>
-        <p>Demografi tersedia: <strong>${aud.demographics_available ? 'Ya (agregat terotorisasi)' : `Tidak (${aud.demographics_unavailable_reason})`}</strong></p>
-        ${aud.quality_signals.flags.map((f) => `<div class="alert alert-warn">${esc(f.message)}</div>`).join('')}
-      </div>
-    `;
+    await api('/api/admin/valuation-settings', {
+      method: 'PUT',
+      body: JSON.stringify({
+        base_cpm_idr: { instagram: Number(fd.get('ig')), tiktok: Number(fd.get('tt')), youtube: Number(fd.get('yt')) },
+        budget_guard: { ...settings.budget_guard, monthly_limit_units: Number(fd.get('limit')) },
+      }),
+    });
+    toast('Parameter valuasi diperbarui.');
   });
 }
 
-async function viewDiscovery(root) {
-  const data = await api(wsPath(`/discovery?dataset=${state.dataset}`));
+async function viewAdminSystem(root) {
+  const users = await api('/api/admin/users');
+  const jobs = await api('/api/admin/jobs');
   root.innerHTML = `
-    <div class="view-header"><h2>Creator / KOL Discovery</h2></div>
-    <p class="small muted">${esc(data.source_policy)}</p>
-    <div class="card"><div class="table-wrap"><table>
-      <thead><tr><th>Handle</th><th>Platform</th><th>Niche</th><th>Tier</th><th>Followers</th><th>Avg ER</th></tr></thead>
-      <tbody>
-        ${data.candidates.map((c) => `<tr><td>@${esc(c.handle)}</td><td>${esc(c.platform)}</td><td>${esc(c.niche || '-')}</td><td>${esc(c.tier || '-')}</td><td>${fmtNum(c.followers)}</td><td>${fmtPct(c.average_er_followers)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Tidak ada kandidat.</td></tr>'}
-      </tbody>
+    <div class="view-header"><h2>User Management &amp; System Logs</h2></div>
+    <div class="card"><h3>Pengguna (${users.users.length})</h3><div class="table-wrap"><table>
+      <thead><tr><th>Nama</th><th>Email</th><th>Role</th><th>Dibuat</th></tr></thead>
+      <tbody>${users.users.map((u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${badge(u.role, u.role === 'admin' ? 'info' : 'ok')}</td><td class="small muted">${esc(u.created_at.slice(0, 10))}</td></tr>`).join('')}</tbody>
+    </table></div></div>
+    <div class="card"><h3>System Logs (${jobs.logs.length})</h3><div class="table-wrap"><table>
+      <thead><tr><th>Waktu</th><th>Level</th><th>Context</th><th>Pesan</th></tr></thead>
+      <tbody>${jobs.logs.map((l) => `<tr><td class="small muted">${esc(l.created_at.slice(0, 19).replace('T', ' '))}</td><td>${badge(l.level, l.level === 'error' ? 'err' : 'info')}</td><td>${esc(l.context)}</td><td>${esc(l.message)}</td></tr>`).join('')}</tbody>
     </table></div></div>
   `;
 }
 
-async function viewDiagnostics(root) {
-  const diag = await api(wsPath(`/diagnostics?dataset=${state.dataset}`));
-  root.innerHTML = `
-    <div class="view-header"><h2>Diagnostik Kualitas Data (F-06)</h2></div>
-    <div class="card"><h3>Konflik Sumber Terbuka: ${diag.open_conflicts.length}</h3></div>
-    <div class="card"><h3>Metrik Tidak Tersedia / Unsupported</h3>
-      <div class="table-wrap"><table>
-        <thead><tr><th>Metrik</th><th>Status</th><th>Alasan</th><th>Jumlah</th></tr></thead>
-        <tbody>
-          ${diag.unavailable_metrics.map((u) => `<tr><td>${esc(u.metric_key)}</td><td>${statusBadge(u.value_status)}</td><td>${esc(u.unavailable_reason)}</td><td>${u.count}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Tidak ada metrik kosong.</td></tr>'}
-        </tbody>
-      </table></div>
-    </div>
-  `;
+async function bootstrap() {
+  try {
+    const me = await api('/api/auth/me');
+    state.user = me.user;
+    state.platforms = me.platforms || [];
+    $('#auth-view').classList.add('hidden');
+    $('#app-view').classList.remove('hidden');
+    $('#user-badge').innerHTML = `<strong>${esc(state.user.name)}</strong> (${esc(state.user.role)})<div class="muted">${esc(state.user.email)}</div>`;
+    $('#admin-nav-section').classList.toggle('hidden', state.user.role !== 'admin');
+    renderView();
+  } catch {
+    $('#auth-view').classList.remove('hidden');
+    $('#app-view').classList.add('hidden');
+  }
 }
 
-// Wire events
 document.querySelectorAll('[data-auth-tab]').forEach((btn) => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('[data-auth-tab]').forEach((b) => b.classList.remove('active'));
@@ -590,15 +618,13 @@ document.querySelectorAll('[data-auth-tab]').forEach((btn) => {
     const isLogin = btn.dataset.authTab === 'login';
     $('#login-form').classList.toggle('hidden', !isLogin);
     $('#register-form').classList.toggle('hidden', isLogin);
-    $('#auth-error').classList.add('hidden');
   });
 });
 
 $('#login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   try {
-    const fd = new FormData(e.target);
-    await api('/api/auth/login', { method: 'POST', body: JSON.stringify(Object.fromEntries(fd)) });
+    await api('/api/auth/login', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
     await bootstrap();
   } catch (err) {
     $('#auth-error').textContent = err.message;
@@ -609,8 +635,7 @@ $('#login-form').addEventListener('submit', async (e) => {
 $('#register-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   try {
-    const fd = new FormData(e.target);
-    await api('/api/auth/register', { method: 'POST', body: JSON.stringify(Object.fromEntries(fd)) });
+    await api('/api/auth/register', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
     await bootstrap();
   } catch (err) {
     $('#auth-error').textContent = err.message;
@@ -621,38 +646,13 @@ $('#register-form').addEventListener('submit', async (e) => {
 $('#btn-logout').addEventListener('click', async () => {
   await api('/api/auth/logout', { method: 'POST' });
   state.user = null;
-  state.workspaceId = null;
   $('#app-view').classList.add('hidden');
   $('#auth-view').classList.remove('hidden');
 });
 
-$('#workspace-select').addEventListener('change', (e) => {
-  state.workspaceId = e.target.value;
-  renderView();
-});
-
-$('#dataset-select').addEventListener('change', (e) => {
-  state.dataset = e.target.value;
-  renderBanner();
-  renderView();
-});
-
-$('#btn-new-workspace').addEventListener('click', async () => {
-  const name = prompt('Nama workspace baru:');
-  if (!name) return;
-  const r = await api('/api/workspaces', {
-    method: 'POST',
-    body: JSON.stringify({ name, purpose: 'agency', timezone: 'Asia/Jakarta', currency: 'IDR', consent_accepted: true }),
-  });
-  state.workspaces.push(r.workspace);
-  state.workspaceId = r.workspace.id;
-  showApp();
-});
-
 document.querySelectorAll('.nav-item').forEach((btn) => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('.nav-item').forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
+    setActiveNav(btn.dataset.view);
     state.view = btn.dataset.view;
     renderView();
   });
