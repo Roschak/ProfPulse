@@ -1,0 +1,17 @@
+{
+  "name": "profpulse",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ProfPulse — Profile Intelligence & Engagement Analytics Platform",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node src/server/index.js",
+    "test": "node --test tests/unit/*.test.js tests/e2e/*.test.js",
+    "test:unit": "node --test tests/unit/*.test.js",
+    "test:e2e": "node --test tests/e2e/*.test.js",
+    "verify-docs": "node docs/tools/verify-docs.mjs"
+  }
+}
